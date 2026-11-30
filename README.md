@@ -27,9 +27,14 @@ python3 recut.py show art/anim/hero/strike
 python3 recut.py serve .        # http://127.0.0.1:9310/
 ```
 
-On the page: drag points of the speed curve, click the frame strip, then **Start here** (I),
-**End here** (O), **Cut frame** (X), **Hold** (H). **Save** writes `recipe.json`.
+On the page: click anywhere on the timeline to go to a frame, drag curve points and the start/end
+handles, then **Start** (I), **End** (O), **Cut** (X), **Hold** (H). ⌘Z undoes, `?` lists the rest.
+**Save** (⌘S) writes `recipe.json`.
 
 ## Status
 
 Early, in development. Next: the final step — upscale the source, apply the recipe, export for the engine.
+
+## License
+
+[MIT](LICENSE)
