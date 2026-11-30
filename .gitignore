@@ -5,3 +5,4 @@ __pycache__/
 .recut/
 *.local.*
 .claude/settings.local.json
+node_modules/
