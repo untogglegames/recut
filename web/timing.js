@@ -26,11 +26,11 @@ export function spline(pts) {
   };
 }
 
-/** Source frames that stay: in..out without the dropped ones. */
+/** Source frames that stay, in the order they play: in..out without the dropped ones, backwards if reversed. */
 export function keptFrames(rec) {
   const drop = new Set(rec.drop || []), out = [];
   for (let f = rec.in; f <= rec.out; f++) if (!drop.has(f)) out.push(f);
-  return out;
+  return rec.reverse ? out.reverse() : out;
 }
 
 /** Source frame number for every display tick. */
@@ -42,7 +42,7 @@ export function ticks(rec, clipFps) {
     const i = Math.floor(pos), f = kept[i];
     out.push(f);
     if (f !== last) { for (let j = 0; j < (hold[f] || 0); j++) out.push(f); last = f; }
-    const x = f + (pos - i) * (i + 1 < kept.length ? kept[i + 1] - f : 1);
+    const x = f + (pos - i) * (i + 1 < kept.length ? kept[i + 1] - f : rec.reverse ? -1 : 1);
     pos += sp(x) * step;
   }
   return out;

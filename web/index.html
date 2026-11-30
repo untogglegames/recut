@@ -42,6 +42,8 @@
   .swatches { display: inline-flex; gap: 6px; align-items: center; padding: 0 4px; }
   .swatches button { width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 2px solid var(--line2); }
   .swatches button[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--panel) inset; }
+  .swatches button.checker { background: repeating-conic-gradient(#3a3a44 0 25%, #1c1c21 0 50%) 0 0 / 8px 8px; }
+  button.toggle[aria-pressed=true] { color: var(--accent); background: rgba(232,166,78,.12); }
   .grow { flex: 1; }
   .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
   kbd { font: 11px ui-monospace, SFMono-Regular, monospace; background: var(--raised); border: 1px solid var(--line2); border-bottom-width: 2px;
@@ -50,7 +52,52 @@
   /* layout */
   header { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
   .brand { font-weight: 700; font-size: 14px; letter-spacing: .01em; margin: 0 8px 0 4px; }
-  main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 272px; }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: 228px 1fr 272px; }
+  #side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--panel); }
+  #side > .top { padding: 10px 10px 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; border-bottom: 1px solid var(--line); }
+  #charBtn { height: auto; justify-content: flex-start; gap: 10px; padding: 6px 8px; text-align: left; background: var(--raised); }
+  #charBtn img, #charPop img { width: 34px; height: 34px; object-fit: contain; object-position: bottom; border-radius: 7px; background: var(--bg); flex: none; }
+  #charBtn span, #charPop span { display: grid; min-width: 0; flex: 1; }
+  #charBtn small, #charPop small { color: var(--faint); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #charPop { width: 300px; max-height: 70vh; overflow: auto; display: grid; gap: 2px; }
+  #charPop button { height: auto; justify-content: flex-start; gap: 10px; padding: 6px 8px; border: 0; background: transparent; text-align: left; }
+  #charPop button:hover, #charPop button.on { background: var(--hover); }
+  #side .bar2 { display: flex; gap: 6px; }
+  #side .bar2 .seg { flex: none; }
+  #filter { flex: 1; min-width: 0; width: 100%; height: 30px; padding: 0 10px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line2); border-radius: var(--r); }
+  #tree { flex: 1; overflow: auto; padding: 6px 10px 16px; }
+  #tree .row { align-items: center; }
+  #tree .row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tree .row.ref { opacity: .55; }
+  #tree .row small { flex: none; }
+  #tree .g { flex: none; width: 12px; align-self: stretch; margin: -5px 0; background: linear-gradient(var(--line2), var(--line2)) 5px 0 / 1px 100% no-repeat; }
+  #tree .chip.lb { margin: 0; padding: 0 6px; font-size: 11px; background: rgba(242,196,109,.12); color: var(--curve); flex: none; }
+  #tree .nxt { color: var(--faint); flex: none; }
+  #tree .star { color: var(--accent); margin-right: 5px; }
+  #tree .act { display: none; flex: none; width: 20px; height: 20px; border-radius: 5px; text-align: center; line-height: 20px; color: var(--dim); }
+  #tree .row:hover .act { display: inline-block; } #tree .act:hover { background: var(--hover); color: var(--text); } #tree .act.add { color: var(--accent); }
+  #tree .row:hover small { display: none; }
+  #tree .empty-tree { display: grid; gap: 6px; padding: 10px; margin: 6px 0 10px; border: 1px dashed var(--line2); border-radius: 10px; color: var(--dim); font-size: 12px; }
+  #tree .empty-tree b { color: var(--text); font-size: 13px; }
+  #tree .field.base { margin: 14px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; }
+  .none.pad { padding: 8px; }
+  #tree h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--dim); margin: 14px 4px 5px; font-weight: 600; }
+  #tree h2:first-child { margin-top: 4px; }
+  #tree button { display: flex; justify-content: space-between; gap: 6px; width: 100%; height: auto; padding: 5px 8px; margin: 1px 0; border: 0;
+    border-radius: 6px; background: transparent; text-align: left; }
+  #tree button:hover { background: var(--raised); }
+  #tree button.on { background: var(--raised); color: var(--accent); }
+  #tree button small { color: var(--faint); font-variant-numeric: tabular-nums; }
+  #tree button .nx { display: block; color: var(--faint); font-size: 11px; }
+  .field { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; color: var(--dim); }
+  .field select { height: 28px; max-width: 150px; }
+  .boxes { margin-top: 8px; }
+  .box { display: flex; justify-content: space-between; align-items: center; padding: 5px 8px; margin: 0 -8px; border-radius: 6px; cursor: pointer; }
+  .box:hover { background: var(--raised); } .box.on { background: var(--raised); }
+  .box .k { font-weight: 600; } .box .k.hit { color: #ff8577; } .box .k.body { color: #7cbcff; }
+  .box .r { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .btns { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .btns button { height: 26px; padding: 0 9px; font-size: 12px; }
   #left { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   #stageWrap { position: relative; flex: 1; min-height: 160px; }
   #stage { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -90,8 +137,28 @@
   .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
   .chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--raised); color: var(--dim); font-variant-numeric: tabular-nums; }
   .chip.bad { background: rgba(224,96,79,.16); color: #ff9585; }
+  .chip.act { background: rgba(232,166,78,.16); color: var(--accent); cursor: pointer; }
   .phase { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: baseline; padding: 7px 8px; margin: 0 -8px; border-radius: 6px; cursor: pointer; }
-  .phase:hover { background: var(--raised); }
+  .phase:hover, .phase.on { background: var(--raised); }
+  .phase .t button { height: 22px; padding: 0 6px; margin: -3px 0; border: 1px solid transparent; background: transparent; font-variant-numeric: tabular-nums; }
+  .phase .t button:hover { border-color: var(--line2); background: var(--bg); }
+  .phase .t input { width: 64px; height: 22px; margin: -3px 0; padding: 0 6px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--accent); border-radius: 6px; }
+  .phase .fr { color: var(--faint); font-size: 12px; margin-left: 6px; }
+  #phName { position: absolute; z-index: 3; height: 20px; padding: 0 6px; font: 12px -apple-system, "Segoe UI", sans-serif; color: var(--text);
+    background: var(--bg); border: 1px solid var(--accent); border-radius: 5px; text-align: center; }
+  #tip img { display: block; height: 84px; margin: 2px auto 4px; }
+  .lnk { padding: 6px 8px; margin: 0 -8px; border-radius: 6px; cursor: pointer; }
+  .lnk:hover, .lnk.on { background: var(--raised); }
+  .lnk .top { display: flex; align-items: center; gap: 7px; min-height: 22px; }
+  .lnk .top b { font-weight: 550; white-space: nowrap; } .lnk small { color: var(--faint); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lnk .top button { height: 22px; width: 22px; margin-left: auto; flex: none; }
+  .lnk .ed { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; margin-top: 8px; align-items: center; color: var(--dim); font-size: 12px; cursor: default; }
+  .lnk .ed input { height: 26px; width: 100%; padding: 0 8px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line2); border-radius: 6px; }
+  .lnk .acts { display: flex; gap: 5px; grid-column: 1 / -1; } .lnk .acts button { height: 24px; padding: 0 8px; font-size: 12px; }
+  .lv { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .lv.clean { background: var(--ok); } .lv.visible { background: var(--accent); } .lv.jump { background: var(--red); } .lv.wait { background: var(--line2); }
+  #linkTo { width: 100%; height: 28px; margin-top: 6px; color: var(--dim); }
+  #incoming { margin-top: 8px; color: var(--faint); font-size: 12px; } #incoming a { color: var(--dim); cursor: pointer; } #incoming a:hover { color: var(--text); }
   .phase .n { font-weight: 550; } .phase .r { color: var(--faint); font-size: 12px; margin-left: 6px; font-variant-numeric: tabular-nums; }
   .phase .t { font-variant-numeric: tabular-nums; text-align: right; } .phase .d { color: var(--dim); font-size: 12px; margin-left: 6px; }
   .phase .bad { color: #ff9585; font-size: 12px; margin-left: 6px; }
@@ -114,20 +181,23 @@
   .menu button { justify-content: flex-start; flex-direction: column; align-items: flex-start; height: auto; padding: 7px 10px; border: 0; background: transparent; gap: 1px; }
   .menu button small { color: var(--dim); font-size: 12px; }
   #setPop { padding: 12px 14px; display: flex; gap: 8px; align-items: center; color: var(--dim); }
-  #help { width: 340px; padding: 14px 16px; }
-  #help p { margin: 0 0 10px; color: var(--dim); } #help p b { color: var(--text); font-weight: 600; }
-  #help dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 12px 0 0; align-items: center; }
+  #help { width: 330px; padding: 12px 16px 14px; }
+  #help h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--dim); margin: 6px 0 8px; font-weight: 600; }
+  #help h3 + dl { margin-top: 0; }
+  #help .lg { display: inline-block; width: 22px; height: 12px; border-radius: 3px; vertical-align: -1px; }
+  #help dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0 0 12px; align-items: center; }
   #help dt { text-align: right; white-space: nowrap; } #help dd { margin: 0; color: var(--dim); }
   #tipEl { position: fixed; z-index: 30; max-width: 260px; background: #0b0b0d; color: var(--text); border: 1px solid var(--line2); padding: 5px 9px;
     border-radius: 6px; font-size: 12px; pointer-events: none; opacity: 0; transition: opacity .1s; }
   #tipEl.on { opacity: 1; }
-  #toast { position: fixed; z-index: 25; left: 50%; bottom: 20px; transform: translate(-50%, 12px); opacity: 0; transition: opacity .18s, transform .18s;
+  #toast { position: fixed; z-index: 25; left: 50%; top: 58px; transform: translate(-50%, -12px); opacity: 0; transition: opacity .18s, transform .18s;
     background: var(--raised); border: 1px solid var(--line2); border-radius: 10px; padding: 9px 14px; box-shadow: 0 10px 30px rgba(0,0,0,.45); max-width: 80vw; pointer-events: none; }
   #toast.on { opacity: 1; transform: translate(-50%, 0); }
   #toast.ok { border-color: rgba(111,191,115,.5); } #toast.bad { border-color: rgba(224,96,79,.7); }
 
   @media (max-width: 860px) {
     body { height: auto; } main { grid-template-columns: 1fr; } #stageWrap { height: 46vh; flex: none; }
+    #side { border-right: 0; border-bottom: 1px solid var(--line); max-height: 40vh; }
     aside { border-left: 0; border-top: 1px solid var(--line); }
   }
 </style>
@@ -148,22 +218,25 @@
   <symbol id="i-hold" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12"/><path d="M7 3v3.5a5 5 0 0 0 10 0V3"/><path d="M7 21v-3.5a5 5 0 0 1 10 0V21"/></symbol>
   <symbol id="i-curve" viewBox="0 0 24 24"><path d="M3 18c5 0 4-12 9-12s4 12 9 12"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-onion" viewBox="0 0 24 24"><rect x="3" y="7" width="10" height="13" rx="2" opacity=".45"/><rect x="11" y="4" width="10" height="13" rx="2"/></symbol>
+  <symbol id="i-phase" viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><path d="M12 4v16"/></symbol>
+  <symbol id="i-mark" viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
 </svg>
 
 <header>
   <span class="brand">Recut</span>
-  <select id="clipSel" aria-label="Clip"></select>
-  <span class="sep"></span>
   <button id="playBtn" class="icon" data-tip="Play · Space" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button>
-  <div class="seg" id="watchSeg" data-tip="Watch slower to study the motion. The game always plays at 1×.">
+  <div class="seg" id="watchSeg" data-tip="Watch speed · the game plays 1×">
     <button data-watch="1" aria-pressed="true">1×</button><button data-watch="0.5">½</button><button data-watch="0.25">¼</button>
   </div>
   <div class="swatches" id="bgSeg">
     <button data-bg="#26262c" style="background:#26262c" data-tip="Dark background" aria-label="Dark background"></button>
     <button data-bg="#8a8a90" style="background:#8a8a90" data-tip="Grey background" aria-label="Grey background"></button>
     <button data-bg="#e6e6e6" style="background:#e6e6e6" data-tip="Light background" aria-label="Light background"></button>
+    <button data-bg="checker" class="checker" data-tip="Transparency" aria-label="Checkerboard background"></button>
   </div>
+  <button id="onionBtn" class="icon ghost toggle" aria-pressed="false" data-tip="Onion skin · G" aria-label="Onion skin"><svg class="i"><use href="#i-onion"/></svg></button>
   <button class="icon ghost" data-pop="setPop" data-tip="Playback" aria-label="Playback settings"><svg class="i"><use href="#i-sliders"/></svg></button>
   <span class="grow"></span>
   <button id="undoBtn" class="icon ghost" aria-label="Undo"><svg class="i"><use href="#i-undo"/></svg></button>
@@ -174,6 +247,16 @@
 </header>
 
 <main>
+  <nav id="side" aria-label="Character and animations">
+    <div class="top">
+      <button id="charBtn" data-pop="charPop" aria-label="Character"><img id="charImg" alt=""><span><b id="charName">—</b><small id="charSub"></small></span><svg class="i"><use href="#i-chev"/></svg></button>
+      <div class="bar2">
+        <div class="seg"><button data-view="tree" data-tip="The base pose and what starts from it">Tree</button><button data-view="list" data-tip="By group">Groups</button></div>
+        <input id="filter" placeholder="Filter" aria-label="Filter animations" data-tip="Find an animation · /">
+      </div>
+    </div>
+    <div id="tree"></div>
+  </nav>
   <section id="left">
     <div id="stageWrap">
       <canvas id="stage"></canvas>
@@ -188,13 +271,16 @@
         <svg class="i"><use href="#i-hold"/></svg>
         <button id="bHoldMinus" aria-label="Shorter hold">−</button><span id="holdVal">0</span><button id="bHoldPlus" aria-label="Longer hold">+</button>
       </div>
+      <button id="bPhase" data-tip="New phase from here · P"><svg class="i"><use href="#i-phase"/></svg>Phase</button>
+      <button id="bMark" class="icon" data-tip="Mark this frame: a contact, a step · M" aria-label="Mark this frame"><svg class="i"><use href="#i-mark"/></svg></button>
       <span class="grow"></span>
-      <button data-pop="curveMenu" data-tip="Ready-made speed curves"><svg class="i"><use href="#i-curve"/></svg>Curve<svg class="i"><use href="#i-chev"/></svg></button>
+      <button data-pop="curveMenu" data-tip="Ready-made curves"><svg class="i"><use href="#i-curve"/></svg>Curve<svg class="i"><use href="#i-chev"/></svg></button>
     </div>
     <div id="curveWrap">
       <canvas id="curve"></canvas>
       <div id="marks"></div>
       <div id="tip"></div>
+      <input id="phName" hidden aria-label="Phase name">
       <div id="ptPop" hidden>
         <label>frame <input type="number" id="ptX" step="0.5"></label>
         <label>× <input type="number" id="ptY" step="0.05" min="0.2" max="6"></label>
@@ -210,34 +296,79 @@
     <h2>Phases</h2>
     <div id="phases"></div>
 
-    <h2>Loop</h2>
-    <label class="switch" data-tip="For idle, walk, run: plays again from the start with no pause">
-      <input type="checkbox" id="loopRec"><span class="track"></span>Loops
+    <h2>Playback</h2>
+    <label class="switch" data-tip="Plays again from the start">
+      <input type="checkbox" id="loopRec"><span class="track"></span>Loop
     </label>
     <div id="loopInfo"></div>
+    <label class="switch" style="margin-top:10px" data-tip="End to start: a step forward becomes a step back">
+      <input type="checkbox" id="revRec"><span class="track"></span>Backwards
+    </label>
+    <div class="field" data-tip="Root motion: the fighter moves as far as the feet travel; the sprite stays in place">
+      <span>Root motion</span><select id="rootSel"><option value="none">off</option><option value="x">x</option><option value="y">y</option><option value="xy">x + y</option></select>
+    </div>
+    <div class="sub" id="travel"></div>
+    <div class="field" data-tip="Plays after this one ends">
+      <span>Then</span><select id="nextSel"></select>
+    </div>
+    <label class="switch" style="margin-top:10px" data-tip="Play on into the next animation, as the game strings them">
+      <input type="checkbox" id="chainChk"><span class="track"></span>Play the chain
+    </label>
+
+    <h2>Links</h2>
+    <div id="linkList"></div>
+    <select id="linkTo" aria-label="New link" data-tip="Recut finds where the poses meet and the frame to enter"></select>
+    <div id="incoming"></div>
+
+    <h2>Boxes</h2>
+    <label class="switch" data-tip="Ground point, feet and boxes on the frame · B">
+      <input type="checkbox" id="marksChk"><span class="track"></span>Overlay
+    </label>
+    <div class="boxes" id="boxList"></div>
+    <div class="btns">
+      <button id="addHit" data-tip="Where the weapon hurts: this phase">+ Hit</button>
+      <button id="addBody" data-tip="Where the fighter can be hit">+ Body</button>
+      <span class="grow"></span>
+      <button id="boxDel" class="icon ghost" data-tip="Delete box" aria-label="Delete box"><svg class="i"><use href="#i-trash"/></svg></button>
+    </div>
   </aside>
 </main>
 
+<div class="pop" id="charPop" hidden></div>
 <div class="pop menu" id="curveMenu" hidden>
-  <button data-preset="clip">As shot<small>×1 everywhere, the generator's tempo</small></button>
-  <button data-preset="fast">Fast, strike as shot<small>everything fast, the strike phase at ×1</small></button>
+  <button data-preset="clip">As shot<small>×1 everywhere</small></button>
+  <button data-preset="fast">Fast, strike as shot<small>max speed, the strike phase ×1</small></button>
 </div>
 <div class="pop" id="setPop" hidden>Pause between plays <input type="number" id="pause" value="0.5" min="0" max="3" step="0.1"> s</div>
 <div class="pop" id="help" hidden>
-  <p><b>Speed curve</b>: how fast each frame plays. ×1 is the generator's tempo. In the red zone the screen (60 fps) can't show every frame — they get skipped and turn red on the strip.</p>
-  <p><b>Grey bars</b>: how much moves in each frame. Hatched ends: nothing moves there.</p>
+  <h3>Timeline</h3>
   <dl>
-    <dt>Click</dt><dd>go to a frame</dd>
-    <dt>Drag a point</dt><dd>change the speed</dd>
-    <dt>Double-click</dt><dd>add or delete a point</dd>
-    <dt>Drag <span style="color:var(--accent)">▌</span></dt><dd>move the start or end</dd>
+    <dt><span class="lg" style="background:rgba(224,96,79,.35)"></span></dt><dd>too fast for 60 fps: frames skipped</dd>
+    <dt><span class="lg" style="background:rgba(200,200,220,.25)"></span></dt><dd>how much moves per frame</dd>
+    <dt><span class="lg" style="background:repeating-linear-gradient(135deg,#555 0 2px,transparent 2px 5px)"></span></dt><dd>nothing moves</dd>
+    <dt><span style="color:var(--curve)">◆</span></dt><dd>box key · right-click deletes</dd>
+    <dt><span class="lg" style="background:rgba(242,196,109,.35)"></span></dt><dd>a link's window · dots: how the pose meets</dd>
+    <dt><span class="lv clean"></span> <span class="lv visible"></span> <span class="lv jump"></span></dt><dd>clean · visible · a jump</dd>
+  </dl>
+  <h3>Mouse</h3>
+  <dl>
+    <dt>Drag a point</dt><dd>speed · <kbd>⇧</kbd> no snapping</dd>
+    <dt>Double-click</dt><dd>add / delete a point</dd>
+    <dt>Drag an edge</dt><dd>start, end, phase, box span</dd>
+    <dt>Double-click a phase, a mark</dt><dd>rename · right-click deletes</dd>
+    <dt>Drag a box</dt><dd>move; a corner resizes</dd>
+  </dl>
+  <h3>Keys</h3>
+  <dl>
     <dt><kbd>Space</kbd></dt><dd>play / stop</dd>
-    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>previous / next frame</dd>
-    <dt><kbd>I</kbd> <kbd>O</kbd></dt><dd>start / end here</dd>
-    <dt><kbd>X</kbd></dt><dd>cut or bring back the frame</dd>
-    <dt><kbd>H</kbd> <kbd>⇧H</kbd></dt><dd>hold the frame longer / shorter</dd>
-    <dt><kbd class="mod"></kbd><kbd>Z</kbd></dt><dd>undo (add <kbd>⇧</kbd> to redo)</dd>
-    <dt><kbd class="mod"></kbd><kbd>S</kbd></dt><dd>save</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>frame · a selected point moves</dd>
+    <dt><kbd>I</kbd> <kbd>O</kbd> <kbd>X</kbd></dt><dd>start · end · cut</dd>
+    <dt><kbd>H</kbd> <kbd>⇧H</kbd></dt><dd>hold longer / shorter</dd>
+    <dt><kbd>P</kbd> <kbd>M</kbd></dt><dd>new phase · mark this frame</dd>
+    <dt><kbd>B</kbd> <kbd>G</kbd></dt><dd>overlay · onion skin</dd>
+    <dt><kbd>/</kbd></dt><dd>find an animation</dd>
+    <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>box starts / ends here</dd>
+    <dt><kbd class="mod"></kbd><kbd>Z</kbd> <kbd class="mod"></kbd><kbd>S</kbd></dt><dd>undo · save</dd>
   </dl>
 </div>
 <div id="tipEl"></div>
@@ -264,11 +395,14 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const icon = id => `<svg class="i"><use href="#i-${id}"/></svg>`;
 
-let clips = [], clip = null, imgs = [], N = 0, clipFps = 24, rec = null, saved = null;
+let chars = [], char = null, clip = null, imgs = [], N = 0, clipFps = 24, rec = null, saved = null;
+const imgCache = new Map();           // "<character>/<take>" → its frames, the last few takes
+let boxSel = -1, boxDrag = null, stageGeo = null, loopsLeft = 0;
 let ticks = [], shown = new Set(), speedAt = () => 1;
 let tickIdx = 0, peek = 0, playing = false, acc = 0, lastT = 0, pauseLeft = 0;
-let watch = 1, pauseS = 0.5, bg = '#26262c';
-let selected = -1, hover = -1, drag = null, hoverX = -1;
+let watch = 1, pauseS = 0.5, bg = '#26262c', onion = false;
+let selected = -1, hover = -1, drag = null, hoverX = -1, phSel = -1;
+let linkSel = -1, fits = null, fitsKey = '', fitTimer = 0, linkPreview = null, fitsTol = { tol: 0.06, jump: 0.1 };
 let undo = [], redo = [];
 
 // ---------- tooltips, popovers, toast ----------
@@ -316,52 +450,293 @@ function edit(fn) {
   if (recKey() !== before) { undo.push(before); if (undo.length > 300) undo.shift(); redo = []; }
   changed();
 }
-function swapTo(json) { rec = JSON.parse(json); selected = -1; $('loopRec').checked = !!rec.loop; changed(); }
+function syncToggles() {
+  $('loopRec').checked = !!rec.loop; $('revRec').checked = !!rec.reverse;
+  $('rootSel').value = rec.root || 'none'; $('nextSel').value = rec.next || '';
+}
+function swapTo(json) { rec = JSON.parse(json); selected = -1; syncToggles(); changed(); }
 function doUndo() { if (!undo.length) return; redo.push(recKey()); swapTo(undo.pop()); }
 function doRedo() { if (!redo.length) return; undo.push(recKey()); swapTo(redo.pop()); }
 
 const isDirty = () => recKey() !== JSON.stringify(saved);
 function changed() {
-  simulate(); redraw();
+  simulate(); redraw(); renderBoxes(); renderTravel(); renderTree();
   const dirty = isDirty();
   if (dirty) store.set('recut:draft:' + clip.id, rec); else store.del('recut:draft:' + clip.id);
   $('saveBtn').classList.toggle('dirty', dirty);
   $('saveBtn').dataset.tip = (dirty ? 'Not saved — ' : 'Saved — ') + 'writes recipe.json · ' + MOD + 'S';
   $('revertBtn').disabled = !dirty;
   $('undoBtn').disabled = !undo.length; $('redoBtn').disabled = !redo.length;
-  document.title = (dirty ? '• ' : '') + 'Recut — ' + clip.id;
-  renderLoop();
+  document.title = (dirty ? '• ' : '') + 'Recut — ' + char.name + ' / ' + clip.name;
+  renderLoop(); renderLinks(); scheduleFits();
 }
 
 function updateStats() {
   const k = kept(), skipped = k.filter(f => !shown.has(f)), total = ticks.length / DISPLAY_FPS, src = N / clipFps;
   $('total').textContent = fmtS(total);
-  $('totalSub').textContent = `${pct(total, src)} from ${fmtS(src)}`;
+  $('totalSub').textContent = `${pct(total, src)} vs ${fmtS(src)} shot`;
   const holds = Object.values(rec.hold).filter(Boolean).length;
-  const chips = [[`frames ${rec.in}–${rec.out}`, '', `${k.length} frames play`]];
-  if (rec.drop.length) chips.push([`${rec.drop.length} cut`, '', 'Frames you cut out']);
+  const chips = [[`${rec.in}–${rec.out}`, '', `${k.length} frames play`]];
+  if (rec.drop.length) chips.push([`${rec.drop.length} cut`, '', 'Frames cut out']);
   if (holds) chips.push([`${holds} hold${holds > 1 ? 's' : ''}`, '', 'Frames shown longer']);
-  if (skipped.length) chips.push([`${skipped.length} skipped`, 'bad', 'Too fast for 60 fps: these frames never show. Lower the curve under the red line.']);
-  $('chips').innerHTML = chips.map(([t, c, tip]) => `<span class="chip ${c}" data-tip="${esc(tip)}">${t}</span>`).join('');
-  $('phases').innerHTML = (rec.phases || []).map(ph => {
-    const t = ticks.filter(f => f >= ph.from && f <= ph.to).length / DISPLAY_FPS, was = (ph.to - ph.from + 1) / clipFps;
+  const inK = new Set(k), reps = (clip.repeats || []).filter(f => inK.has(f));
+  if (reps.length) chips.push([`${reps.length} repeats`, 'act', `Drawn twice: ${reps.join(', ')}. Click to cut`, 'repeats']);
+  if (skipped.length) chips.push([`${skipped.length} skipped`, 'bad', 'Never shown at 60 fps: lower the curve under the red line']);
+  $('chips').innerHTML = chips.map(([t, c, tip, act]) => `<span class="chip ${c}" data-tip="${esc(tip)}"${act ? ` data-act="${act}"` : ''}>${t}</span>`).join('');
+  if (document.activeElement?.closest?.('#phases')) return;          // typing a phase's time
+  $('phases').innerHTML = (rec.phases || []).map((ph, i) => {
+    const n = phaseTicks(ph), t = n / DISPLAY_FPS, was = (ph.to - ph.from + 1) / clipFps;
     const sk = k.filter(f => f >= ph.from && f <= ph.to && !shown.has(f)).length;
-    return `<div class="phase" data-from="${ph.from}" data-tip="Was ${fmtS(was)}${sk ? ` · ${sk} frames skipped` : ''}">` +
-      `<span><span class="n">${esc(ph.name)}</span><span class="r">${ph.from}–${ph.to}</span>${sk ? `<span class="bad">−${sk}</span>` : ''}</span>` +
-      `<span class="t">${fmtS(t)}<span class="d">${pct(t, was)}</span></span></div>`;
-  }).join('') || '<div class="none">No phases yet — the agent marks them.</div>';
+    return `<div class="phase${i === phSel ? ' on' : ''}" data-ph="${i}">` +
+      `<span><span class="n">${esc(ph.name)}</span><span class="r">${ph.from}–${ph.to}</span>${sk ? `<span class="bad" data-tip="${sk} frames skipped">−${sk}</span>` : ''}</span>` +
+      `<span class="t"><button data-time="${i}" data-tip="Was ${fmtS(was)} · click to set the time">${fmtS(t)}</button><span class="fr" data-tip="Display frames at 60 fps">${n}f</span><span class="d">${pct(t, was)}</span></span></div>`;
+  }).join('') || `<div class="row"><span class="none">No phases</span><button id="firstPhase">+ Phase</button></div>`;
+  const fp = $('firstPhase'); if (fp) fp.onclick = () => splitPhase(curFrame());
 }
-$('phases').addEventListener('click', e => { const p = e.target.closest('.phase'); if (p) goFrame(+p.dataset.from); });
+const phaseTicks = ph => ticks.filter(f => f >= ph.from && f <= ph.to).length;
+$('chips').addEventListener('click', e => {
+  if (!e.target.closest('[data-act="repeats"]')) return;
+  const inK = new Set(kept()), reps = (clip.repeats || []).filter(f => inK.has(f));
+  edit(() => rec.drop = [...new Set([...rec.drop, ...reps])].sort((a, b) => a - b));
+  toast(`Cut ${reps.length} repeated frames`);
+});
+$('phases').addEventListener('click', e => {
+  const tb = e.target.closest('[data-time]');
+  if (tb) { editPhaseTime(+tb.dataset.time, tb); return; }
+  const p = e.target.closest('.phase'); if (p) { phSel = +p.dataset.ph; goFrame(Math.max(rec.phases[phSel].from, Math.min(rec.in, rec.out))); }
+});
+function editPhaseTime(i, btn) {
+  const ph = rec.phases[i], inp = document.createElement('input');
+  inp.type = 'number'; inp.step = '0.01'; inp.min = '0.01'; inp.value = (phaseTicks(ph) / DISPLAY_FPS).toFixed(2);
+  btn.replaceWith(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = ok => {
+    if (done) return; done = true; inp.blur();
+    const v = +inp.value;
+    if (ok && v > 0) setPhaseTime(i, v); else updateStats();
+  };
+  inp.onkeydown = e => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') { e.stopPropagation(); finish(false); } };
+  inp.onblur = () => finish(true);
+}
+/** Time-first tempo: scale the speed over a phase until it lasts `sec`. The curve keeps its shape; no point
+ *  is pushed past what 60 fps can show (one already above it stays where it is). */
+function setPhaseTime(i, sec) {
+  const ph = rec.phases[i], a = Math.max(ph.from, rec.in), b = Math.min(ph.to, rec.out), lim = limit();
+  if (a > b) { toast('The phase is outside start/end', 'bad'); updateStats(); return; }
+  const want = Math.max(1, Math.round(sec * DISPLAY_FPS));
+  edit(() => {
+    const sp = spline(rec.speed);
+    for (const x of a === b ? [a] : [a, b]) if (!rec.speed.some(p => p[0] === x)) rec.speed.push([x, Math.round(sp(x) * 100) / 100]);
+    rec.speed.sort((p, q) => p[0] - q[0]);
+    const inside = rec.speed.filter(p => p[0] >= a && p[0] <= b), base = inside.map(p => p[1]);
+    const count = k => {
+      inside.forEach((p, j) => p[1] = Math.round(clamp(base[j] * k, YMIN, Math.max(lim, base[j])) * 100) / 100);
+      return recipeTicks(rec, clipFps).filter(f => f >= ph.from && f <= ph.to).length;
+    };
+    let lo = Math.log(0.01), hi = Math.log(100);
+    for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (count(Math.exp(m)) > want) lo = m; else hi = m; }
+    const nLo = count(Math.exp(lo)), nHi = count(Math.exp(hi));
+    if (Math.abs(nLo - want) < Math.abs(nHi - want)) count(Math.exp(lo)); else count(Math.exp(hi));
+  });
+  const got = phaseTicks(rec.phases[i]);
+  if (got === want) return;
+  const close = Math.abs(got - want) <= 1;
+  toast(close ? `${rec.phases[i].name}: ${fmtS(got / DISPLAY_FPS)}, the nearest whole frame`
+    : `${rec.phases[i].name}: ${fmtS(got / DISPLAY_FPS)} is the ${got > want ? 'fastest 60 fps can show' : 'slowest the curve allows'}`, close ? '' : 'bad', 4000);
+}
 
+// ---------- links and marks (recutlib/links.py): the seams come from the server, the same numbers as `recut.py link` ----------
+const LVC = { clean: '#6fbf73', visible: '#e8a64e', jump: '#e0604f', wait: '#5f5e69' };
+const LV = d => d == null ? 'wait' : d <= fitsTol.tol ? 'clean' : d <= fitsTol.jump ? 'visible' : 'jump';
+function parseList(s) {
+  const res = [];
+  for (const part of String(s).replace(/\s/g, '').split(',')) {
+    if (!part) continue;
+    const [a, b] = part.split('-').map(Number);
+    if (Number.isFinite(b)) for (let f = a; f <= b; f++) res.push(f); else if (Number.isFinite(a)) res.push(a);
+  }
+  return res;
+}
+/** Frames of a recipe (in play order) where a link with this `from` may be taken — links.py window(). */
+function windowOf(r, spec) {
+  const k = keptFrames(r);
+  if (!spec) return k;
+  if (spec === 'end') return k.slice(-1);
+  if (spec.startsWith('phase:')) { const ph = (r.phases || []).find(p => p.name === spec.slice(6)); return ph ? k.filter(f => f >= ph.from && f <= ph.to) : []; }
+  const s = new Set(parseList(spec)); return k.filter(f => s.has(f));
+}
+function spansOf(frames) { const out = []; for (const f of [...new Set(frames)].sort((a, b) => a - b)) { const l = out.at(-1); if (l && f === l[1] + 1) l[1] = f; else out.push([f, f]); } return out; }
+const spansStr = sp => sp.map(([a, b]) => a === b ? `${a}` : `${a}-${b}`).join(',');
+const marksOf = () => Object.entries(rec.marks || {}).map(([f, n]) => [+f, n]).sort((a, b) => a[0] - b[0]);
+async function api(path, body) {
+  const r = await fetch(`${path}?char=${encodeURIComponent(char.id)}&anim=${encodeURIComponent(clip.name)}`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
+}
+/** The seams of `next` and every link, measured on the server a moment after the last edit. */
+function scheduleFits() {
+  const key = JSON.stringify([clip.id, rec.in, rec.out, rec.drop, rec.reverse, rec.root, rec.phases, rec.next, rec.links || []]);
+  if (key === fitsKey) return;
+  fitsKey = key; fits = null; clearTimeout(fitTimer);
+  if (!(rec.links || []).length && !rec.next) return;
+  fitTimer = setTimeout(async () => {
+    try { const j = await api('/api/link', { rec }); if (key === fitsKey) { fits = j; fitsTol = j; renderLinks(); drawCurve(); } }
+    catch (err) { if (key === fitsKey) toast('Seams: ' + err.message, 'bad', 5000); }
+  }, 450);
+}
+function renderLinks() {
+  if (!clip) return;
+  if (!document.activeElement?.closest?.('#linkList')) {        // not while a field is being typed in
+    const ls = rec.links || [], rows = [];
+    if (rec.next && char.anims[rec.next]) {
+      const d = fits?.next?.fit;
+      rows.push(`<div class="lnk" data-tip="Plays when this one ends${d != null ? ` · seam ${d.toFixed(3)}, ${LV(d)}` : ''}"><div class="top">` +
+        `<span class="lv ${LV(d)}"></span><b>${esc(rec.next)}</b><small>on the end</small></div></div>`);
+    }
+    ls.forEach((l, i) => {
+      const d = fits?.links?.[i]?.fit, on = i === linkSel;
+      rows.push(`<div class="lnk${on ? ' on' : ''}" data-ln="${i}"><div class="top">` +
+        `<span class="lv ${LV(d)}" data-tip="${d != null ? `Worst frame ${d.toFixed(3)}: ${LV(d)}` : 'Measuring…'}"></span>` +
+        `<b>${esc(l.label || '→ ' + l.to)}</b><small>${l.label ? '→ ' + esc(l.to) + ' · ' : ''}${esc(l.from || 'any')} · at ${l.at}</small>` +
+        `<button class="icon ghost" data-try="${i}" data-tip="Try it" aria-label="Try the link">${icon('play')}</button></div>` +
+        (on ? `<div class="ed"><span>label</span><input data-f="label" value="${esc(l.label || '')}" placeholder="the game's event">` +
+          `<span>from</span><input data-f="from" value="${esc(l.from || '')}" placeholder="any · end · phase:… · 40-59">` +
+          `<span>enter at</span><input data-f="at" type="number" min="1" value="${l.at}">` +
+          `<div class="acts"><button data-auto="at" data-tip="The entry frame closest to this window">Best entry</button>` +
+          `<button data-auto="from" data-tip="Only the frames whose pose meets the entry frame">Clean frames</button><span class="grow"></span>` +
+          `<button class="icon ghost" data-del="${i}" data-tip="Delete link" aria-label="Delete link">${icon('trash')}</button></div></div>` : '') + '</div>');
+    });
+    $('linkList').innerHTML = rows.join('');
+  }
+  $('linkTo').innerHTML = '<option value="">+ Link to…</option>' + Object.keys(char.anims).filter(n => n !== clip.name)
+    .map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  const inc = [];
+  for (const [n, a] of Object.entries(char.anims)) {
+    if (n === clip.name) continue;
+    if (a.recipe.next === clip.name) inc.push(`<a data-open="${esc(n)}">${esc(n)}</a> (end)`);
+    for (const l of a.recipe.links || []) if (l.to === clip.name) inc.push(`<a data-open="${esc(n)}">${esc(n)}</a>${l.label ? ' · ' + esc(l.label) : ''}`);
+  }
+  $('incoming').innerHTML = inc.length ? `<span data-tip="Animations that lead here">← ${inc.join(', ')}</span>` : '';
+}
+$('incoming').addEventListener('click', e => { const a = e.target.closest('[data-open]'); if (a) openAnim(a.dataset.open); });
+$('linkList').addEventListener('click', e => {
+  const t = e.target.closest('[data-try],[data-del],[data-auto]');
+  if (t?.dataset.try != null) { tryLink(+t.dataset.try); return; }
+  if (t?.dataset.del != null) { const i = +t.dataset.del; edit(() => { rec.links.splice(i, 1); if (!rec.links.length) delete rec.links; }); linkSel = -1; renderLinks(); return; }
+  if (t?.dataset.auto) { autoLink(linkSel, t.dataset.auto); return; }
+  if (e.target.closest('.ed')) return;
+  const r = e.target.closest('[data-ln]');
+  if (r) { linkSel = +r.dataset.ln === linkSel ? -1 : +r.dataset.ln; renderLinks(); drawCurve(); }
+});
+$('linkList').addEventListener('change', e => {
+  const inp = e.target.closest('[data-f]'), l = rec.links?.[linkSel]; if (!inp || !l) return;
+  const v = inp.value.trim();
+  inp.blur();
+  edit(() => {
+    if (inp.dataset.f === 'label') { if (v) l.label = v.replace(/\s+/g, '_'); else delete l.label; }
+    if (inp.dataset.f === 'from') { if (v && v !== 'any') l.from = v; else delete l.from; }
+    if (inp.dataset.f === 'at') l.at = Math.max(1, Math.round(+v)) || l.at;
+  });
+});
+$('linkList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); });
+$('linkTo').onchange = async () => {
+  const to = $('linkTo').value; $('linkTo').value = ''; if (!to) return;
+  toast(`Looking where ${clip.name} meets ${to}…`, '', 15000);
+  try {
+    const s = await api('/api/link', { rec, to, at: null, from: 'auto' });
+    edit(() => { (rec.links ||= []).push({ to, at: s.at, ...(s.from ? { from: s.from } : {}) }); });
+    linkSel = rec.links.length - 1; renderLinks(); drawCurve();
+    toast(`→ ${to}: from ${s.from}, enters on ${s.at} · ${LV(s.fit)}${s.note ? ' — the clips never quite meet' : ''}`, s.fit > s.jump ? 'bad' : 'ok', 6000);
+  } catch (err) { toast('No link: ' + err.message, 'bad', 6000); }
+};
+async function autoLink(i, what) {
+  const l = rec.links?.[i]; if (!l) return;
+  toast('Comparing poses…', '', 15000);
+  try {
+    const s = await api('/api/link', { rec, to: l.to, at: what === 'at' ? null : l.at, from: what === 'from' ? 'auto' : (l.from || null) });
+    edit(() => { l.at = s.at; if (s.from) l.from = s.from; else delete l.from; });
+    toast(`${what === 'at' ? 'Enters on ' + s.at : 'Window ' + s.from} · worst ${s.fit.toFixed(3)}, ${LV(s.fit)}`, s.fit > s.jump ? 'bad' : 'ok', 5000);
+  } catch (err) { toast(err.message, 'bad', 6000); }
+}
+/** Play the link as the game would: a little before its window, out of it in the middle, into the target. */
+function tryLink(i) {
+  const l = rec.links?.[i]; if (!l || !char.anims[l.to]) return;
+  const w = windowOf(rec, l.from); if (!w.length) { toast('No frame of its window plays', 'bad'); return; }
+  const k = keptFrames(rec), pos = new Map(k.map((f, j) => [f, j]));
+  const first = ticks.findIndex(f => pos.get(f) >= pos.get(w[0]));
+  tickIdx = Math.max(0, first - 24); peek = 0; pauseLeft = 0; setPlaying(true);
+  linkPreview = { to: l.to, at: l.at, pos, trigger: pos.get(w[Math.floor((w.length - 1) / 2)]) };
+}
+function addMark(f) {
+  if (f < rec.in || f > rec.out) { toast('A mark goes between start and end', 'bad'); return; }
+  if (rec.marks?.[f]) { renameMark(f); return; }
+  edit(() => { rec.marks = { ...(rec.marks || {}), [f]: 'mark' }; });
+  goFrame(f); renameMark(f);
+}
+function renameMark(f) {
+  drawCurve();                                     // the lane may have just appeared
+  const inp = $('phName'), x = fx(f), wdt = 110;
+  inp.hidden = false; inp.value = rec.marks[f];
+  inp.style.left = clamp(x - wdt / 2, 2, g.W - wdt - 2) + 'px'; inp.style.top = (laneY(g.nb + g.nl) - 4) + 'px'; inp.style.width = wdt + 'px';
+  inp.focus(); inp.select();
+  let done = false;
+  const finish = ok => {
+    if (done) return; done = true; inp.hidden = true;
+    const v = inp.value.trim().replace(/\s+/g, '_');
+    if (ok && v && v !== rec.marks[f]) edit(() => rec.marks[f] = v); else redraw();
+  };
+  inp.onkeydown = e => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') { e.stopPropagation(); finish(false); } };
+  inp.onblur = () => finish(true);
+}
+function deleteMark(f) { edit(() => { const m = { ...rec.marks }; delete m[f]; if (Object.keys(m).length) rec.marks = m; else delete rec.marks; }); }
+$('bMark').onclick = () => addMark(curFrame());
+
+// ---------- the loop seam, measured on this animation's own frames ----------
+const lumCache = new Map();
+function lum(f) {
+  const key = char.id + '/' + rec.take + ':' + f;
+  if (lumCache.has(key)) return lumCache.get(key);
+  const im = imgs[f - 1]; if (!im?.naturalWidth) return null;
+  const w = 64, h = Math.max(1, Math.round(im.naturalHeight / im.naturalWidth * w));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0, w, h);
+  const d = cx.getImageData(0, 0, w, h).data, px = new Uint8Array(w * h);
+  for (let j = 0; j < px.length; j++) { const a = d[j * 4 + 3] / 255; px[j] = (d[j * 4] * 0.3 + d[j * 4 + 1] * 0.59 + d[j * 4 + 2] * 0.11) * a + 128 * (1 - a); }
+  if (lumCache.size > 600) lumCache.clear();
+  lumCache.set(key, px); return px;
+}
+function fdiff(a, b) {                     // the same measure as recutlib/media.py diff()
+  const p = lum(a), q = lum(b); if (!p || !q) return null;
+  let s = 0; for (let j = 0; j < p.length; j++) s += Math.abs(p[j] - q[j]);
+  return s / p.length / 255;
+}
+const SEAM_OK = 0.02;
+let loopMemo = { key: '', best: null };
+/** The most alike pair inside start..end: first third × last third, at least half the range apart. */
+function bestLoop() {
+  const key = clip.id + ':' + rec.in + ':' + rec.out;
+  if (loopMemo.key === key) return loopMemo.best;
+  const n = rec.out - rec.in + 1, third = Math.max(2, Math.floor(n / 3));
+  let best = null;
+  for (let i = rec.in; i < rec.in + third; i++) for (let j = rec.out - third + 1; j <= rec.out; j++) {
+    if (j - i < Math.floor(n / 2)) continue;
+    const d = fdiff(i, j); if (d != null && (!best || d < best.d)) best = { from: i, to: j, d };
+  }
+  loopMemo = { key, best }; return best;
+}
 function renderLoop() {
-  const an = clip.meta.analysis; if (!an) { $('loopInfo').innerHTML = ''; return; }
-  const clean = an.seam_first_last < 0.02, rows = [];
-  if (rec.loop) rows.push(`<div class="row" data-tip="How different the last frame is from the first: ${an.seam_first_last.toFixed(3)}. Under 0.02 the jump is invisible.">` +
-    `<span><span class="dot" style="background:${clean ? 'var(--ok)' : 'var(--accent)'}"></span>Seam ${clean ? 'clean' : 'visible'}</span></div>`);
-  if (an.loop && !(rec.loop && rec.in === an.loop.from && rec.out === an.loop.to))
-    rows.push(`<div class="row" data-tip="The two most alike frames: the loop between them is smoothest"><span>Best loop ${an.loop.from} → ${an.loop.to}</span><button id="useLoop">Use</button></div>`);
+  if (!rec.loop) { $('loopInfo').innerHTML = ''; return; }
+  const k = kept(), seam = fdiff(k.at(-1), k[0]), rows = [];
+  if (seam != null) {
+    const clean = seam < SEAM_OK;
+    rows.push(`<div class="row" data-tip="Last frame vs first: ${seam.toFixed(3)} · under ${SEAM_OK} the jump is invisible">` +
+      `<span><span class="dot" style="background:${clean ? 'var(--ok)' : 'var(--accent)'}"></span>Seam ${clean ? 'clean' : 'visible'}</span></div>`);
+    const b = !clean && bestLoop();
+    if (b && b.d < seam * 0.8 && !(b.from === rec.in && b.to === rec.out))
+      rows.push(`<div class="row" data-tip="Smoothest loop inside this range: ${b.d.toFixed(3)}"><span>Smoother: ${b.from}–${b.to}</span><button id="useLoop">Use</button></div>`);
+  }
   $('loopInfo').innerHTML = rows.join('');
-  const u = $('useLoop'); if (u) u.onclick = () => edit(() => { rec.in = an.loop.from; rec.out = an.loop.to; rec.loop = true; trimDrops(); $('loopRec').checked = true; });
+  const u = $('useLoop'); if (u) u.onclick = () => { const b = bestLoop(); edit(() => { rec.in = b.from; rec.out = b.to; trimDrops(); }); };
 }
 
 // ---------- stage ----------
@@ -380,15 +755,22 @@ function state(f) {
 function drawStage() {
   fitCanvas(stage);
   const W = stage.width, H = stage.height, f = curFrame(), img = imgs[f - 1], st = state(f);
-  sctx.fillStyle = bg; sctx.fillRect(0, 0, W, H);
+  sctx.fillStyle = bg === 'checker' ? checker() : bg; sctx.fillRect(0, 0, W, H);
   if (img && img.naturalWidth) {
     const s = Math.min(W / img.naturalWidth, H / img.naturalHeight) * 0.92, w = img.naturalWidth * s, h = img.naturalHeight * s;
+    if (onion) {
+      const [pf, nf] = neighbours(f);
+      if (pf) { sctx.globalAlpha = 0.4; sctx.drawImage(tinted(pf, '#ff6a5a'), (W - w) / 2, (H - h) / 2, w, h); }
+      if (nf) { sctx.globalAlpha = 0.4; sctx.drawImage(tinted(nf, '#4fa3ff'), (W - w) / 2, (H - h) / 2, w, h); }
+    }
     sctx.globalAlpha = st === 'ok' || st === 'skip' ? 1 : 0.35;
     sctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); sctx.globalAlpha = 1;
+    stageGeo = { x: (W - w) / 2, y: (H - h) / 2, s };
+    if ($('marksChk').checked) drawMarks(f);
   }
   const ph = (rec.phases || []).find(p => f >= p.from && f <= p.to);
   const badge = st === 'drop' ? '<span class="badge cut">cut</span>' : st === 'out' ? '<span class="badge cut">outside</span>' : st === 'skip' ? '<span class="badge bad">skipped</span>' : '';
-  $('hudL').innerHTML = `<span><b>${f}</b><span class="mute"> / ${N}</span></span>${ph ? `<span class="ph">${esc(ph.name)}</span>` : ''}<span class="mute">×${speedAt(f).toFixed(2)}</span>${badge}`;
+  $('hudL').innerHTML = `<span><b>${f}</b><span class="mute"> / ${N}</span></span>${ph ? `<span class="ph">${esc(ph.name)}</span>` : ''}<span class="mute">×${speedAt(f).toFixed(2)}</span>${rec.reverse ? '<span class="mute" data-tip="Plays backwards">◀</span>' : ''}${rec.marks?.[f] ? `<span class="ph">◆ ${esc(rec.marks[f])}</span>` : ''}${badge}`;
   $('hudR').innerHTML = `${(tickIdx / DISPLAY_FPS).toFixed(2)}<span class="mute"> / ${fmtS(ticks.length / DISPLAY_FPS)}</span>`;
   const isDrop = rec.drop.includes(f), inside = f >= rec.in && f <= rec.out;
   $('bDrop').innerHTML = icon(isDrop ? 'restore' : 'cut') + `<span>${isDrop ? 'Bring back' : 'Cut'}</span>`;
@@ -400,12 +782,59 @@ function drawStage() {
   $('holdBox').dataset.tip = `Hold frame ${f}: ${hv} extra tick${hv === 1 ? '' : 's'} (${(hv / DISPLAY_FPS).toFixed(2)} s) · H / ⇧H`;
 }
 
-// ---------- curve and strip ----------
-const M = { l: 44, r: 16, t: 26, b: 56 };
-let g = {};
+let checkerPat = null;
+function checker() {
+  if (checkerPat) return checkerPat;
+  const p = document.createElement('canvas'), n = Math.round(10 * (devicePixelRatio || 1)); p.width = p.height = n * 2;
+  const x = p.getContext('2d'); x.fillStyle = '#1c1c21'; x.fillRect(0, 0, n * 2, n * 2);
+  x.fillStyle = '#34343d'; x.fillRect(0, 0, n, n); x.fillRect(n, n, n, n);
+  return checkerPat = sctx.createPattern(p, 'repeat');
+}
+/** The frames played just before and after f (onion skin); for a frame not played, the nearest kept ones. */
+function neighbours(f) {
+  const k = kept(), i = k.indexOf(f);
+  if (i >= 0) return [k[i - 1], k[i + 1]];
+  const lo = k.filter(x => x < f), hi = k.filter(x => x > f), before = lo.at(-1), after = hi[0];
+  return rec.reverse ? [after, before] : [before, after];
+}
+const tintCache = new Map();
+function tinted(f, color) {
+  const key = char.id + '/' + rec.take + ':' + f + color;
+  if (tintCache.has(key)) return tintCache.get(key);
+  const im = imgs[f - 1], c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.55;
+  x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+  if (tintCache.size > 24) tintCache.delete(tintCache.keys().next().value);
+  tintCache.set(key, c); return c;
+}
+function setOnion(v) { onion = v; $('onionBtn').setAttribute('aria-pressed', v); store.set('recut:onion', v); if (rec) drawStage(); }
+$('onionBtn').onclick = () => setOnion(!onion);
+
+// ---------- the timeline: lanes over the take's frames ----------
+// Top to bottom: the animations over this take, the phases, the speed curve, the frame strip, a lane per box.
+const M = { l: 44, r: 16 }, LANE = { take: 14, phase: 20, box: 14 };
+let g = {}, zone = null;
+/** Animations over this take, packed in rows so their ranges don't overlap. */
+function siblings() {
+  const list = Object.entries(char.anims).map(([n, a]) => {
+    const r = n === clip.name ? rec : a.recipe;
+    return r.take === rec.take ? { name: n, from: Math.min(r.in, r.out), to: Math.max(r.in, r.out), rev: !!r.reverse, live: n === clip.name } : null;
+  }).filter(Boolean).sort((a, b) => a.from - b.from || a.to - b.to);
+  if (list.length < 2) return { list: [], rows: 0 };
+  const ends = [];
+  for (const s of list) { let r = ends.findIndex(e => e <= s.from); if (r < 0) { r = ends.length; ends.push(0); } ends[r] = s.to; s.row = r; }
+  return { list, rows: ends.length };
+}
 function layout() {
+  const sib = siblings(), nb = (rec.boxes || []).length, nl = (rec.links || []).length, nm = Object.keys(rec.marks || {}).length ? 1 : 0;
+  const lanes = nb + nl + nm;
+  const extra = sib.rows * LANE.take + (sib.rows ? 4 : 0) + lanes * (LANE.box + 2) + (lanes ? 4 : 0);
+  const want = `calc(clamp(230px, 38vh, 330px) + ${extra}px)`;
+  if ($('curveWrap').style.height !== want) $('curveWrap').style.height = want;
   const dpr = fitCanvas(curve), W = curve.width / dpr, H = curve.height / dpr;
-  g = { dpr, W, H, x0: M.l, x1: W - M.r, y0: M.t, y1: H - M.b, s0: H - M.b + 10, s1: H - 20 };
+  const t0 = 4, p0 = t0 + sib.rows * LANE.take + (sib.rows ? 4 : 0), p1 = p0 + LANE.phase;
+  const L0 = H - 4 - lanes * (LANE.box + 2), s1 = L0 - (lanes ? 22 : 18), s0 = s1 - 22;
+  g = { dpr, W, H, x0: M.l, x1: W - M.r, t0, p0, p1, y0: p1 + 8, y1: s0 - 10, s0, s1, L0, sib, nb, nl, nm };
 }
 const cw = () => (g.x1 - g.x0) / N;
 const fx = x => g.x0 + (x - 0.5) * cw();
@@ -414,6 +843,9 @@ const fy = s => g.y1 - (Math.log(s) - Math.log(YMIN)) / (Math.log(YMAX) - Math.l
 const ify = py => Math.exp(Math.log(YMIN) + (g.y1 - py) / (g.y1 - g.y0) * (Math.log(YMAX) - Math.log(YMIN)));
 const limit = () => DISPLAY_FPS / clipFps;
 const edgeX = which => g.x0 + (which === 'in' ? rec.in - 1 : rec.out) * cw();
+const spanX = (a, b) => [g.x0 + (a - 1) * cw(), g.x0 + b * cw()];           // frames a..b, edge to edge
+const laneY = i => g.L0 + i * (LANE.box + 2);
+const BOXC = { hit: '#ff5a4a', body: '#5aa9ff' };
 
 let hatch = null;
 function hatchPattern(c, color) {
@@ -422,30 +854,49 @@ function hatchPattern(c, color) {
   x.beginPath(); x.moveTo(-2, 10); x.lineTo(10, -2); x.moveTo(-2, 2); x.lineTo(2, -2); x.moveTo(6, 10); x.lineTo(10, 6); x.stroke();
   return c.createPattern(p, 'repeat');
 }
+function pill(c, a, b, y, h, r = 4) { c.beginPath(); c.roundRect(a, y, Math.max(1, b - a), h, r); c.fill(); }
+function label(c, text, a, b, y, color) {
+  if (b - a < 14) return;
+  c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle';
+  let t = text; while (t.length > 1 && c.measureText(t).width > b - a - 8) t = t.slice(0, -1);
+  c.fillText(t === text ? t : t.slice(0, -1) + '…', (a + b) / 2, y);
+}
 
 function drawCurve() {
   layout();
-  const c = cctx, { x0, x1, y0, y1, s0, s1, W, H } = g, w = cw(), an = clip.meta.analysis || {}, lim = limit();
+  const c = cctx, { x0, x1, y0, y1, s0, s1, W, H, p0, p1 } = g, w = cw(), an = clip.meta.analysis || {}, lim = limit();
   c.setTransform(g.dpr, 0, 0, g.dpr, 0, 0); c.clearRect(0, 0, W, H);
   hatch ||= hatchPattern(c, 'rgba(255,255,255,0.07)');
-  c.font = '12px -apple-system, "Segoe UI", sans-serif';
+  const font = px => `${px}px -apple-system, "Segoe UI", sans-serif`;
 
-  // phases
+  // the animations over this take
+  c.font = font(10);
+  for (const s of g.sib.list) {
+    const [a, b] = spanX(s.from, s.to), y = g.t0 + s.row * LANE.take, on = zone?.kind === 'sib' && zone.name === s.name;
+    c.fillStyle = s.live ? 'rgba(232,166,78,0.30)' : on ? '#3a3a45' : '#2a2a32'; pill(c, a + 1, b - 1, y, LANE.take - 3, 3);
+    label(c, s.name + (s.rev ? ' ◀' : ''), a, b, y + (LANE.take - 3) / 2 + 0.5, s.live ? C.text : C.dim);
+  }
+  // phases: a lane of named spans, and bands behind the curve
   const phases = rec.phases || [];
   c.fillStyle = '#1f1f25'; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+  c.font = font(11);
   phases.forEach((ph, i) => {
-    const a = x0 + (ph.from - 1) * w, b = x0 + ph.to * w;
+    const [a, b] = spanX(ph.from, ph.to), on = i === phSel, hv = zone?.kind === 'phase' && zone.i === i;
     c.fillStyle = i % 2 ? '#1f1f25' : '#27272f'; c.fillRect(a, y0, b - a, y1 - y0);
-    c.fillStyle = C.dim; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-    c.fillText(ph.name, (a + b) / 2, y0 - 9, Math.max(10, b - a - 4));
+    c.fillStyle = on ? 'rgba(242,196,109,0.28)' : hv ? '#3a3a45' : i % 2 ? '#2b2b34' : '#32323c'; pill(c, a + 1, b - 1, p0, LANE.phase);
+    label(c, ph.name, a, b, p0 + LANE.phase / 2 + 0.5, on ? C.curve : C.text);
   });
+  if (zone?.kind === 'phEdge') {
+    const ph = phases[zone.i], x = zone.side === 'from' ? spanX(ph.from, ph.to)[0] : spanX(ph.from, ph.to)[1];
+    c.fillStyle = C.curve; c.fillRect(Math.round(x) - 1, p0 - 2, 2, LANE.phase + 4);
+  }
   // quiet ends (nothing moves)
   c.fillStyle = hatch;
   if (an.suggest_in > 1) c.fillRect(x0, y0, (an.suggest_in - 1) * w, y1 - y0);
   if (an.suggest_out < N) c.fillRect(x0 + an.suggest_out * w, y0, (N - an.suggest_out) * w, y1 - y0);
   // motion
   const mo = an.motion || [], mmax = Math.max(...mo.slice(1), 1e-6);
-  c.fillStyle = 'rgba(200,200,220,0.14)';
+  c.fillStyle = 'rgba(200,200,220,0.09)';
   for (let f = 2; f <= N; f++) { const h = (mo[f - 1] / mmax) * (y1 - y0) * 0.9; c.fillRect(x0 + (f - 1) * w + (w > 4 ? 1 : 0), y1 - h, Math.max(1, w - (w > 4 ? 2 : 0)), h); }
   // fastest / slow markers on the top edge
   const mark = ([a, b], col) => { c.fillStyle = col; c.fillRect(x0 + (a - 1) * w + 1, y0, (b - a + 1) * w - 2, 3); };
@@ -454,21 +905,22 @@ function drawCurve() {
   // the red zone
   c.fillStyle = 'rgba(224,96,79,0.09)'; c.fillRect(x0, y0, x1 - x0, fy(lim) - y0);
   // grid
-  c.textAlign = 'right'; c.textBaseline = 'middle';
+  c.font = font(11); c.textAlign = 'right'; c.textBaseline = 'middle';
   for (const s of [0.25, 0.5, 1, 2, lim, 4]) {
-    if (s !== lim && Math.abs(fy(s) - fy(lim)) < 12) continue;
+    if (s !== lim && Math.abs(fy(s) - fy(lim)) < 14) continue;
     const y = Math.round(fy(s)) + 0.5, main = s === 1 || s === lim;
     c.strokeStyle = s === lim ? C.red : s === 1 ? '#55555f' : C.grid; c.setLineDash(main ? [] : [2, 4]); c.lineWidth = 1;
     c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke();
     c.fillStyle = s === lim ? C.red : C.faint; c.fillText('×' + +s.toFixed(2), x0 - 7, y);
   }
   c.setLineDash([]);
+  c.fillStyle = C.red; c.textBaseline = 'bottom'; c.font = font(10); c.fillText('max', x1 - 4, fy(lim) - 2);
   // outside start/end
-  const ea = edgeX('in'), eb = edgeX('out');
+  const ea = edgeX('in'), eb = edgeX('out'), bottom = H - 4;
   c.fillStyle = 'rgba(12,12,15,0.62)';
   c.fillRect(x0, y0, ea - x0, y1 - y0); c.fillRect(eb, y0, x1 - eb, y1 - y0);
   // hover column
-  if (hoverX >= 0 && !drag) { const f = frameAt(hoverX); c.fillStyle = 'rgba(255,255,255,0.04)'; c.fillRect(x0 + (f - 1) * w, y0, w, s1 - y0); }
+  if (hoverX >= 0 && !drag) { const f = frameAt(hoverX); c.fillStyle = 'rgba(255,255,255,0.04)'; c.fillRect(x0 + (f - 1) * w, y0, w, bottom - y0); }
   // the curve: faint outside start/end, bright inside
   const path = (a, b) => { c.beginPath(); for (let px = a; px <= b + 0.01; px += 2) { const y = fy(clamp(speedAt(ifx(px)), YMIN, YMAX)); px === a ? c.moveTo(px, y) : c.lineTo(px, y); } c.stroke(); };
   c.lineWidth = 1.5; c.strokeStyle = 'rgba(242,196,109,0.25)'; path(x0, x1);
@@ -482,13 +934,56 @@ function drawCurve() {
       for (let k = -(s1 - s0); k < w; k += 5) { c.moveTo(a + k, s1); c.lineTo(a + k + (s1 - s0), s0); } c.stroke(); c.restore(); }
     if (rec.hold[f]) { c.fillStyle = C.curve; c.fillRect(a + gap / 2, s0 - 5, Math.max(1, w - gap), 3); }
   }
+  if (rec.reverse) {                       // which way it plays
+    c.fillStyle = 'rgba(236,236,239,0.55)'; const m = (s0 + s1) / 2;
+    for (let x = eb - 14; x > ea + 8; x -= 36) { c.beginPath(); c.moveTo(x - 4, m); c.lineTo(x + 2, m - 4); c.lineTo(x + 2, m + 4); c.fill(); }
+  }
   // frame numbers
-  c.fillStyle = C.faint; c.textBaseline = 'top'; c.textAlign = 'center'; c.font = '11px -apple-system, "Segoe UI", sans-serif';
+  c.fillStyle = C.faint; c.textBaseline = 'top'; c.textAlign = 'center'; c.font = font(11);
   const every = [1, 2, 5, 10, 20, 50, 100].find(k => k * w >= 22) || 100;
   let lastLab = -1e9;
   for (let f = 1; f <= N; f++) if ((f === 1 || f % every === 0 || f === N) && (fx(f) - lastLab >= 22 || f === N)) {
     if (f === N && fx(f) - lastLab < 22) continue;
     c.fillText(f, fx(f), s1 + 4); lastLab = fx(f);
+  }
+  // box lanes: the span, and a diamond per key
+  (rec.boxes || []).forEach((b, i) => {
+    const y = laneY(i), col = BOXC[b.kind] || C.accent, on = i === boxSel, [a, z] = spanX(b.from, b.to), m = y + LANE.box / 2;
+    c.fillStyle = on ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)'; c.fillRect(x0, y, x1 - x0, LANE.box);
+    c.fillStyle = col + (on ? '66' : '33'); pill(c, a + 1, z - 1, y + 1, LANE.box - 2, 3);
+    if (zone?.kind === 'boxEdge' && zone.i === i) { c.fillStyle = col; c.fillRect(Math.round(zone.side === 'from' ? a : z) - 1, y - 1, 2, LANE.box + 2); }
+    c.fillStyle = on ? col : C.faint; c.textAlign = 'right'; c.textBaseline = 'middle'; c.font = font(10); c.fillText(b.kind, x0 - 7, m);
+    for (const k of Object.keys(b.keys).map(Number)) {
+      const x = fx(k), r = k === curFrame() ? 4.5 : 3.5;
+      c.fillStyle = k === curFrame() ? '#fff' : col; c.beginPath(); c.moveTo(x, m - r); c.lineTo(x + r, m); c.lineTo(x, m + r); c.lineTo(x - r, m); c.fill();
+    }
+  });
+  // link lanes: the window, and a dot per frame for how the pose meets the entry frame
+  (rec.links || []).forEach((l, i) => {
+    const y = laneY(g.nb + i), m = y + LANE.box / 2, on = i === linkSel, per = fits?.links?.[i]?.per;
+    c.fillStyle = on ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)'; c.fillRect(x0, y, x1 - x0, LANE.box);
+    for (const [a0, b0] of spansOf(windowOf(rec, l.from))) {
+      const [a, z] = spanX(a0, b0); c.fillStyle = on ? 'rgba(242,196,109,0.42)' : 'rgba(242,196,109,0.2)'; pill(c, a + 1, z - 1, y + 1, LANE.box - 2, 3);
+    }
+    if (per) for (const [f, d] of Object.entries(per)) { c.fillStyle = LVC[LV(d)]; c.beginPath(); c.arc(fx(+f), m, 2.2, 0, 7); c.fill(); }
+    if (zone?.kind === 'lnEdge' && zone.i === i) {
+      const sp = spansOf(windowOf(rec, l.from))[zone.r]; if (sp) { const [a, z] = spanX(sp[0], sp[1]); c.fillStyle = C.curve; c.fillRect(Math.round(zone.side === 'from' ? a : z) - 1, y - 1, 2, LANE.box + 2); }
+    }
+    c.fillStyle = on ? C.curve : C.faint; c.textAlign = 'right'; c.textBaseline = 'middle'; c.font = font(10);
+    let t = '→' + l.to; while (t.length > 2 && c.measureText(t).width > M.l - 9) t = t.slice(0, -1); c.fillText(t, x0 - 7, m);
+  });
+  // marks: a flag on each named frame
+  if (g.nm) {
+    const y = laneY(g.nb + g.nl), m = y + LANE.box / 2;
+    c.fillStyle = 'rgba(255,255,255,0.02)'; c.fillRect(x0, y, x1 - x0, LANE.box);
+    c.fillStyle = C.faint; c.textAlign = 'right'; c.textBaseline = 'middle'; c.font = font(10); c.fillText('marks', x0 - 7, m);
+    c.textAlign = 'left';
+    for (const [f, name] of marksOf()) {
+      const x = Math.round(fx(f)), cur = f === curFrame(), hv = zone?.kind === 'mark' && zone.f === f;
+      c.fillStyle = cur || hv ? '#fff' : C.accent; c.fillRect(x - 1, y + 1, 2, LANE.box - 2);
+      c.beginPath(); c.moveTo(x + 1, y + 1); c.lineTo(x + 8, y + 4.5); c.lineTo(x + 1, y + 8); c.fill();
+      c.fillStyle = cur || hv ? C.text : C.dim; c.fillText(name, x + 10, m + 1);
+    }
   }
   // start and end handles
   for (const [x, which] of [[ea, 'in'], [eb, 'out']]) {
@@ -498,13 +993,16 @@ function drawCurve() {
   }
   // playhead
   const px = Math.round(fx(curFrame())) + 0.5;
-  c.strokeStyle = '#fff'; c.globalAlpha = .85; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px, y0); c.lineTo(px, s1); c.stroke();
-  c.fillStyle = '#fff'; c.beginPath(); c.moveTo(px - 5, y0 - 1); c.lineTo(px + 5, y0 - 1); c.lineTo(px, y0 + 5); c.fill(); c.globalAlpha = 1;
-  // points
+  c.strokeStyle = '#fff'; c.globalAlpha = .85; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px, p0); c.lineTo(px, bottom); c.stroke();
+  c.fillStyle = '#fff'; c.beginPath(); c.moveTo(px - 5, p0 - 2); c.lineTo(px + 5, p0 - 2); c.lineTo(px, p0 + 4); c.fill(); c.globalAlpha = 1;
+  // points: dim outside start/end, where they only shape the curve
   rec.speed.forEach((p, i) => {
-    c.beginPath(); c.arc(fx(p[0]), fy(p[1]), i === hover || drag?.point === i ? 7.5 : 6, 0, Math.PI * 2);
+    const out = p[0] < rec.in || p[0] > rec.out, big = i === hover || drag?.point === i;
+    c.globalAlpha = out && i !== selected ? 0.45 : 1;
+    c.beginPath(); c.arc(fx(p[0]), fy(p[1]), big ? 7.5 : out ? 5 : 6, 0, Math.PI * 2);
     c.fillStyle = i === selected ? C.accent : '#131317'; c.fill(); c.strokeStyle = C.curve; c.lineWidth = 2; c.stroke();
   });
+  c.globalAlpha = 1;
   placeMarks(an); placePointPop();
 }
 
@@ -512,9 +1010,9 @@ function drawCurve() {
 let marksKey = '';
 function placeMarks(an) {
   const items = [];
-  if (an.suggest_in > rec.in) items.push(['in', an.suggest_in, `Nothing moves in frames ${rec.in}–${an.suggest_in - 1}. Start at ${an.suggest_in}.`]);
-  if (an.suggest_out < rec.out) items.push(['out', an.suggest_out, `Nothing moves after frame ${an.suggest_out}. End there.`]);
-  const key = JSON.stringify([items, g.W, g.H, rec.in, rec.out]); if (key === marksKey) return; marksKey = key;
+  if (an.suggest_in > rec.in) items.push(['in', an.suggest_in, `Nothing moves in ${rec.in}–${an.suggest_in - 1}`]);
+  if (an.suggest_out < rec.out) items.push(['out', an.suggest_out, `Nothing moves after ${an.suggest_out}`]);
+  const key = JSON.stringify([items, g.W, g.H, g.y1, rec.in, rec.out]); if (key === marksKey) return; marksKey = key;
   $('marks').innerHTML = items.map(([k, f, tip]) => `<button data-trim="${k}" data-f="${f}" data-tip="${esc(tip)}">Trim</button>`).join('');
   $('marks').querySelectorAll('button').forEach(b => {
     const k = b.dataset.trim, bw = b.offsetWidth;
@@ -524,9 +1022,10 @@ function placeMarks(an) {
 }
 $('marks').addEventListener('click', e => {
   const b = e.target.closest('[data-trim]'); if (!b) return; const f = +b.dataset.f;
-  edit(() => { if (b.dataset.trim === 'in') rec.in = f; else rec.out = f; trimDrops(); }); goFrame(f);
+  edit(() => { moveEdge(b.dataset.trim, f); trimDrops(); }); goFrame(f);
 });
 
+/** The selected point's numbers: on the half of the plot away from the point, so the curve stays visible. */
 function placePointPop() {
   const pop = $('ptPop'), p = rec.speed[selected];
   if (!p || drag) { pop.hidden = true; return; }
@@ -534,11 +1033,11 @@ function placePointPop() {
   const end = selected === 0 || selected === rec.speed.length - 1;
   if (document.activeElement !== $('ptX')) $('ptX').value = p[0];
   if (document.activeElement !== $('ptY')) $('ptY').value = p[1];
-  $('ptX').disabled = end; $('ptDel').disabled = end;
+  $('ptDel').disabled = end || rec.speed.length < 3;
   $('ptDel').dataset.tip = end ? 'The first and last points stay' : 'Delete point · Delete';
   const pw = pop.offsetWidth, ph = pop.offsetHeight, x = fx(p[0]), y = fy(p[1]);
   pop.style.left = clamp(x - pw / 2, 4, g.W - pw - 4) + 'px';
-  pop.style.top = (y - ph - 14 >= 2 ? y - ph - 14 : y + 14) + 'px';
+  pop.style.top = (y < (g.y0 + g.y1) / 2 ? g.y1 - ph - 6 : g.y0 + 6) + 'px';
 }
 
 // ---------- pointer ----------
@@ -550,73 +1049,266 @@ function hitEdge(x, y) {
   if (Math.min(di, dout) > 8) return null;
   return di <= dout ? 'in' : 'out';
 }
-function tip(x, y, t) {
-  const el = $('tip'); if (!t) { el.style.display = 'none'; return; }
-  el.textContent = t; el.style.display = 'block';
-  el.style.left = clamp(x + 12, 0, g.W - el.offsetWidth - 4) + 'px'; el.style.top = Math.max(2, y - 30) + 'px';
+/** What is under the pointer outside the curve's points: a lane item, or null. */
+function zoneAt(x, y) {
+  const near = 5;
+  for (const s of g.sib.list) {
+    const [a, b] = spanX(s.from, s.to), ty = g.t0 + s.row * LANE.take;
+    if (y >= ty && y < ty + LANE.take && x >= a && x <= b) return { kind: 'sib', name: s.name, live: s.live };
+  }
+  if (y >= g.p0 - 2 && y <= g.p1 + 2) {
+    const ps = rec.phases || [];
+    for (let i = 0; i < ps.length; i++) {
+      const [a, b] = spanX(ps[i].from, ps[i].to);
+      if (Math.abs(x - b) <= near) return { kind: 'phEdge', i, side: 'to' };
+      if (Math.abs(x - a) <= near && !(i > 0 && ps[i - 1].to + 1 === ps[i].from)) return { kind: 'phEdge', i, side: 'from' };
+    }
+    for (let i = 0; i < ps.length; i++) { const [a, b] = spanX(ps[i].from, ps[i].to); if (x >= a && x <= b) return { kind: 'phase', i }; }
+    return { kind: 'phLane' };
+  }
+  const bs = rec.boxes || [];
+  for (let i = 0; i < bs.length; i++) {
+    const ly = laneY(i); if (y < ly - 1 || y > ly + LANE.box + 1) continue;
+    const b = bs[i], [a, z] = spanX(b.from, b.to);
+    for (const k of Object.keys(b.keys).map(Number)) if (Math.abs(x - fx(k)) <= 5) return { kind: 'key', i, k };
+    if (Math.abs(x - a) <= near) return { kind: 'boxEdge', i, side: 'from' };
+    if (Math.abs(x - z) <= near) return { kind: 'boxEdge', i, side: 'to' };
+    return { kind: 'boxLane', i };
+  }
+  const ls = rec.links || [];
+  for (let i = 0; i < ls.length; i++) {
+    const ly = laneY(g.nb + i); if (y < ly - 1 || y > ly + LANE.box + 1) continue;
+    const sp = spansOf(windowOf(rec, ls[i].from));
+    for (let r = 0; r < sp.length; r++) {
+      const [a, z] = spanX(sp[r][0], sp[r][1]);
+      if (Math.abs(x - a) <= near) return { kind: 'lnEdge', i, r, side: 'from' };
+      if (Math.abs(x - z) <= near) return { kind: 'lnEdge', i, r, side: 'to' };
+    }
+    return { kind: 'lnLane', i };
+  }
+  if (g.nm) {
+    const ly = laneY(g.nb + g.nl);
+    if (y >= ly - 1 && y <= ly + LANE.box + 1) { const mk = marksOf().find(([f]) => Math.abs(x - fx(f)) <= 6); return mk ? { kind: 'mark', f: mk[0] } : { kind: 'markLane' }; }
+  }
+  return null;
+}
+function tip(x, y, t, html) {
+  const el = $('tip'); if (!t && !html) { el.style.display = 'none'; return; }
+  if (html) el.innerHTML = html; else el.textContent = t;
+  el.style.display = 'block';
+  el.style.left = clamp(x + 12, 0, g.W - el.offsetWidth - 4) + 'px'; el.style.top = Math.max(2, y - el.offsetHeight - 10) + 'px';
 }
 const frameAt = x => clamp(Math.floor((x - g.x0) / cw()) + 1, 1, N);
+const borderAt = x => clamp(Math.round((x - g.x0) / cw()), 0, N);   // the border after frame k
 const capture = e => { try { curve.setPointerCapture(e.pointerId); } catch {} };
 const inRange = (f, r) => r && f >= r[0] && f <= r[1];
+const STATE_TXT = { drop: ' · cut', skip: ' · skipped: too fast', out: ' · outside start/end' };
+
+/** Start or end to frame f; the curve's end point sitting on it goes along. */
+function moveEdge(which, f, attached = null) {
+  const sp = rec.speed, i = which === 'in' ? 0 : sp.length - 1, p = sp[i];
+  if (attached ?? p[0] === rec[which]) {
+    const nb = sp.length > 1 ? sp[which === 'in' ? 1 : sp.length - 2][0] : null;
+    p[0] = nb == null ? f : which === 'in' ? Math.min(f, nb - 0.5) : Math.max(f, nb + 0.5);
+  }
+  rec[which] = f;
+}
+function snapX(x, free) {
+  if (free) return null;
+  const xs = [rec.in, rec.out, ...(rec.phases || []).flatMap(p => [p.from, p.to])];
+  let best = null; for (const v of xs) if (Math.abs(fx(v) - x) < 7 && (best == null || Math.abs(fx(v) - x) < Math.abs(fx(best) - x))) best = v;
+  return best;
+}
+const ptRange = i => [i > 0 ? rec.speed[i - 1][0] + 0.5 : 1, i < rec.speed.length - 1 ? rec.speed[i + 1][0] - 0.5 : N];
 
 curve.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
-  const [x, y] = local(e), i = hitPoint(x, y), edge = i < 0 ? hitEdge(x, y) : null;
+  const [x, y] = local(e), i = hitPoint(x, y), edge = i < 0 ? hitEdge(x, y) : null, z = i < 0 && !edge ? zoneAt(x, y) : null;
   if (i >= 0) { drag = { point: i, before: recKey() }; selected = i; capture(e); setPlaying(false); redraw(); return; }
-  if (edge) { drag = { kind: edge, before: recKey() }; capture(e); setPlaying(false); return; }
-  if (y >= g.y0 - 10) { drag = { kind: 'scrub' }; if (selected >= 0 && document.activeElement?.closest?.('#ptPop')) document.activeElement.blur(); selected = -1; capture(e); goFrame(frameAt(x)); }
+  if (edge) { const p = rec.speed[edge === 'in' ? 0 : rec.speed.length - 1]; drag = { kind: edge, before: recKey(), attached: p[0] === rec[edge] }; capture(e); setPlaying(false); return; }
+  if (z?.kind === 'sib') { if (!z.live) openAnim(z.name); return; }
+  if (z?.kind === 'phEdge') { drag = { ...z, kind: 'ph', before: recKey() }; phSel = z.i; capture(e); setPlaying(false); redraw(); return; }
+  if (z?.kind === 'boxEdge') { drag = { ...z, kind: 'box', before: recKey() }; selectBox(z.i); capture(e); setPlaying(false); return; }
+  if (z?.kind === 'key') { selectBox(z.i); goFrame(z.k); return; }
+  if (z?.kind === 'boxLane') selectBox(z.i);
+  if (z?.kind === 'lnEdge') {
+    drag = { ...z, kind: 'ln', before: recKey(), spans: spansOf(windowOf(rec, rec.links[z.i].from)) };
+    linkSel = z.i; renderLinks(); capture(e); setPlaying(false); return;
+  }
+  if (z?.kind === 'lnLane') { linkSel = z.i; renderLinks(); }
+  if (z?.kind === 'mark') { goFrame(z.f); return; }
+  if (z?.kind === 'phase') phSel = z.i; else if (z?.kind === 'phLane') phSel = -1;
+  if (y >= g.p0 - 2) {
+    drag = { kind: 'scrub' };
+    if (selected >= 0 && document.activeElement?.closest?.('#ptPop')) document.activeElement.blur();
+    selected = -1; capture(e); goFrame(frameAt(x)); updateStats();
+  }
 });
 curve.addEventListener('pointermove', e => {
   const [x, y] = local(e); hoverX = x >= g.x0 && x <= g.x1 && y >= g.y0 - 10 ? x : -1;
   if (drag?.kind === 'scrub') { goFrame(frameAt(x)); tip(); return; }
   if (drag?.kind === 'in' || drag?.kind === 'out') {
-    const f = drag.kind === 'in' ? clamp(Math.round((x - g.x0) / cw()) + 1, 1, rec.out - 1) : clamp(Math.round((x - g.x0) / cw()), rec.in + 1, N);
-    if (f !== rec[drag.kind]) { rec[drag.kind] = f; peek = f; changed(); }
-    tip(x, y, `${drag.kind === 'in' ? 'Start' : 'End'}: frame ${f}`); return;
+    const f = drag.kind === 'in' ? clamp(borderAt(x) + 1, 1, rec.out - 1) : clamp(borderAt(x), rec.in + 1, N);
+    if (f !== rec[drag.kind]) { moveEdge(drag.kind, f, drag.attached); peek = f; changed(); }
+    tip(x, y, `${drag.kind === 'in' ? 'Start' : 'End'}: ${f}`); return;
+  }
+  if (drag?.kind === 'ph') {
+    const ps = rec.phases, ph = ps[drag.i], k = borderAt(x);
+    if (drag.side === 'to') {
+      const nx = ps[drag.i + 1], shared = nx && nx.from === ph.to + 1;
+      const v = clamp(k, ph.from, shared ? nx.to - 1 : nx ? nx.from - 1 : N);
+      if (v !== ph.to) { ph.to = v; if (shared) nx.from = v + 1; changed(); }
+      tip(x, y, shared ? `${ph.name} | ${nx.name}: ${v} | ${v + 1}` : `${ph.name} ends: ${v}`);
+    } else {
+      const pv = ps[drag.i - 1], v = clamp(k + 1, pv ? pv.to + 1 : 1, ph.to);
+      if (v !== ph.from) { ph.from = v; changed(); }
+      tip(x, y, `${ph.name} starts: ${v}`);
+    }
+    return;
+  }
+  if (drag?.kind === 'ln') {                 // a window's edge: the link's from becomes plain frames
+    const sp = drag.spans.map(q => q.slice()), r = sp[drag.r], k = borderAt(x);
+    if (drag.side === 'from') r[0] = clamp(k + 1, drag.r > 0 ? sp[drag.r - 1][1] + 2 : rec.in, r[1]);
+    else r[1] = clamp(k, r[0], drag.r < sp.length - 1 ? sp[drag.r + 1][0] - 2 : rec.out);
+    const spec = spansStr(sp);
+    if (spec !== rec.links[drag.i].from) { rec.links[drag.i].from = spec; changed(); }
+    tip(x, y, `from ${spec}`); return;
+  }
+  if (drag?.kind === 'box') {
+    const b = rec.boxes[drag.i], k = borderAt(x);
+    if (drag.side === 'from') { const v = clamp(k + 1, 1, b.to); if (v !== b.from) { b.from = v; peek = v; changed(); } tip(x, y, `${b.kind} from ${v}`); }
+    else { const v = clamp(k, b.from, N); if (v !== b.to) { b.to = v; peek = v; changed(); } tip(x, y, `${b.kind} to ${v}`); }
+    return;
   }
   if (drag?.point != null) {
-    const i = drag.point, p = rec.speed[i], last = rec.speed.length - 1;
-    if (i > 0 && i < last) p[0] = clamp(Math.round(ifx(x) * 2) / 2, rec.speed[i - 1][0] + 0.5, rec.speed[i + 1][0] - 0.5);
+    const i = drag.point, p = rec.speed[i], [lo, hi] = ptRange(i);
+    const sx = snapX(x, e.shiftKey);
+    p[0] = clamp(sx ?? Math.round(ifx(x) * 2) / 2, lo, hi);
     let s = clamp(ify(y), YMIN, YMAX);
-    if (Math.abs(s - 1) < 0.04) s = 1; if (Math.abs(s - limit()) < 0.06) s = limit();
+    if (!e.shiftKey) { if (Math.abs(s - 1) < 0.04) s = 1; if (Math.abs(s - limit()) < 0.06) s = limit(); }
     p[1] = Math.round(s * 100) / 100;
     changed(); tip(x, y, `frame ${p[0]} · ×${p[1].toFixed(2)}${p[1] > limit() ? ' · frames skipped' : ''}`); return;
   }
-  const h = hitPoint(x, y), edge = h < 0 ? hitEdge(x, y) : null, hv = h >= 0 ? h : edge || -1;
-  hover = hv;
-  curve.style.cursor = h >= 0 ? 'grab' : edge ? 'ew-resize' : y >= g.y0 - 10 ? 'pointer' : 'default';
+  const h = hitPoint(x, y), edge = h < 0 ? hitEdge(x, y) : null, z = h < 0 && !edge ? zoneAt(x, y) : null;
+  hover = h >= 0 ? h : edge || -1; zone = z;
   const f = frameAt(x), an = clip.meta.analysis || {};
-  let t = '';
-  if (h >= 0) t = `frame ${rec.speed[h][0]} · ×${rec.speed[h][1].toFixed(2)} · drag`;
-  else if (edge) t = `${edge === 'in' ? 'Start' : 'End'}: frame ${rec[edge]} · drag`;
-  else if (y >= g.y1) t = `frame ${f}` + ({ drop: ' · cut', skip: ' · skipped: too fast', out: ' · outside start/end' }[state(f)] || '') + (rec.hold[f] ? ` · hold +${rec.hold[f]}` : '');
-  else if (y >= g.y0 - 10 && y < g.y0 + 6 && inRange(f, an.fastest)) t = `Fastest motion: frames ${an.fastest[0]}–${an.fastest[1]}`;
-  else if (y >= g.y0 - 10 && y < g.y0 + 6 && (an.slow || []).some(r => inRange(f, r))) { const r = an.slow.find(r => inRange(f, r)); t = `Slow: frames ${r[0]}–${r[1]} — little moves, can go faster`; }
-  else if (y >= g.y0) t = `frame ${f} · ×${speedAt(f).toFixed(2)}` + (y < fy(limit()) ? ' · red zone: frames skipped' : '');
-  tip(x, y, t);
+  curve.style.cursor = h >= 0 ? 'grab' : edge || z?.kind === 'phEdge' || z?.kind === 'boxEdge' || z?.kind === 'lnEdge' ? 'ew-resize'
+    : z?.kind === 'sib' ? (z.live ? 'default' : 'pointer') : y >= g.p0 - 2 ? 'pointer' : 'default';
+  let t = '', html = '';
+  if (h >= 0) t = `frame ${rec.speed[h][0]} · ×${rec.speed[h][1].toFixed(2)}`;
+  else if (edge) t = `${edge === 'in' ? 'Start' : 'End'}: ${rec[edge]}`;
+  else if (z?.kind === 'sib') t = z.live ? z.name : `Open ${z.name}`;
+  else if (z?.kind === 'phase') { const ph = rec.phases[z.i]; t = `${ph.name} · ${ph.from}–${ph.to}`; }
+  else if (z?.kind === 'phEdge') t = 'Drag the border';
+  else if (z?.kind === 'key') t = `${rec.boxes[z.i].kind} key · ${z.k}`;
+  else if (z?.kind === 'boxEdge') t = `${rec.boxes[z.i].kind} ${z.side === 'from' ? 'starts' : 'ends'} · drag`;
+  else if (z?.kind === 'boxLane') t = '';
+  else if (z?.kind === 'lnEdge') t = 'Drag the window';
+  else if (z?.kind === 'lnLane') { const l = rec.links[z.i], d = fits?.links?.[z.i]?.per?.[f]; t = `${l.label ? l.label + ' ' : ''}→ ${l.to} at ${l.at}` + (d != null ? ` · ${f}: ${d.toFixed(3)} ${LV(d)}` : ''); }
+  else if (z?.kind === 'mark') t = `◆ ${rec.marks[z.f]} · ${z.f}`;
+  else if (z?.kind === 'markLane') t = 'Double-click: a mark here';
+  else if (y >= g.s0 - 6 && y <= g.s1 + 16 && imgs[f - 1]?.naturalWidth)
+    html = `<img src="${imgs[f - 1].src}" alt="">${f}${STATE_TXT[state(f)] || ''}${rec.hold[f] ? ` · hold +${rec.hold[f]}` : ''}`;
+  else if (y >= g.y0 - 2 && y < g.y0 + 6 && inRange(f, an.fastest)) t = `Fastest motion: ${an.fastest[0]}–${an.fastest[1]}`;
+  else if (y >= g.y0 - 2 && y < g.y0 + 6 && (an.slow || []).some(r => inRange(f, r))) { const r = an.slow.find(r => inRange(f, r)); t = `Slow: ${r[0]}–${r[1]}, can go faster`; }
+  else if (y >= g.y0 && y <= g.y1) t = `${f} · ×${speedAt(f).toFixed(2)}`;
+  tip(x, y, t, html);
   drawCurve();
 });
 curve.addEventListener('pointerup', () => {
   if (drag && drag.before && drag.before !== recKey()) {
     if (drag.kind === 'in' || drag.kind === 'out') { trimDrops(); peek = 0; }
+    if (drag.kind === 'box') peek = 0;
     undo.push(drag.before); redo = []; changed();
   }
   drag = null; tip(); redraw();
 });
-curve.addEventListener('pointerleave', () => { if (drag) return; hover = -1; hoverX = -1; tip(); drawCurve(); });
+curve.addEventListener('pointerleave', () => { if (drag) return; hover = -1; hoverX = -1; zone = null; tip(); drawCurve(); });
 curve.addEventListener('dblclick', e => {
-  const [x, y] = local(e); if (y > g.y1 || y < g.y0) return;
+  const [x, y] = local(e), z = zoneAt(x, y);
+  if (z?.kind === 'phase') { renamePhase(z.i); return; }
+  if (z?.kind === 'mark') { renameMark(z.f); return; }
+  if (z?.kind === 'markLane') { addMark(frameAt(x)); return; }
+  if (y > g.y1 || y < g.y0) return;
   const i = hitPoint(x, y); if (i >= 0) { removePoint(i); return; }
   const fr = Math.round(ifx(x) * 2) / 2;
-  if (fr <= rec.speed[0][0] || fr >= rec.speed.at(-1)[0] || rec.speed.some(p => Math.abs(p[0] - fr) < 0.5)) return;
-  edit(() => { rec.speed.push([fr, Math.round(clamp(ify(y), YMIN, YMAX) * 100) / 100]); rec.speed.sort((a, b) => a[0] - b[0]); });
+  if (rec.speed.some(p => Math.abs(p[0] - fr) < 0.5)) return;
+  edit(() => { rec.speed.push([clamp(fr, 1, N), Math.round(clamp(ify(y), YMIN, YMAX) * 100) / 100]); rec.speed.sort((a, b) => a[0] - b[0]); });
   selected = rec.speed.findIndex(p => p[0] === fr); redraw();
 });
-curve.addEventListener('contextmenu', e => { const [x, y] = local(e); const i = hitPoint(x, y); if (i >= 0) { e.preventDefault(); removePoint(i); } });
+curve.addEventListener('contextmenu', e => {
+  const [x, y] = local(e), i = hitPoint(x, y);
+  if (i >= 0) { e.preventDefault(); removePoint(i); return; }
+  const z = zoneAt(x, y);
+  if (z?.kind === 'phase') { e.preventDefault(); deletePhase(z.i); }
+  if (z?.kind === 'key') { e.preventDefault(); deleteKey(z.i, z.k); }
+  if (z?.kind === 'mark') { e.preventDefault(); deleteMark(z.f); }
+});
 function removePoint(i) { if (i <= 0 || i >= rec.speed.length - 1) return; edit(() => rec.speed.splice(i, 1)); selected = -1; redraw(); }
-$('ptX').onchange = () => { const i = selected, p = rec.speed[i]; if (!p || i === 0 || i === rec.speed.length - 1) return; edit(() => p[0] = clamp(+$('ptX').value, rec.speed[i - 1][0] + 0.5, rec.speed[i + 1][0] - 0.5)); };
+function nudgePoint(dx, k) {
+  const i = selected, p = rec.speed[i]; if (!p) return;
+  const [lo, hi] = ptRange(i);
+  edit(() => { p[0] = clamp(p[0] + dx, lo, hi); p[1] = Math.round(clamp(p[1] * k, YMIN, YMAX) * 100) / 100; });
+}
+$('ptX').onchange = () => { const i = selected, p = rec.speed[i]; if (!p) return; const [lo, hi] = ptRange(i); edit(() => p[0] = clamp(Math.round(+$('ptX').value * 2) / 2, lo, hi)); };
 $('ptY').onchange = () => { const p = rec.speed[selected]; if (!p) return; edit(() => p[1] = clamp(+$('ptY').value || 1, YMIN, YMAX)); };
 $('ptDel').onclick = () => removePoint(selected);
+
+// ---------- phases ----------
+function uniqueName(base) { const names = new Set(rec.phases.map(p => p.name)); let n = rec.phases.length + 1; while (names.has(`${base} ${n}`)) n++; return `${base} ${n}`; }
+/** A new phase from frame f: splits the phase under it, or fills the gap it is in. */
+function splitPhase(f) {
+  const ps = rec.phases, i = ps.findIndex(p => f >= p.from && f <= p.to);
+  if (i >= 0 && ps[i].from === f) { phSel = i; renamePhase(i); return; }
+  let ni = -1;
+  edit(() => {
+    if (!ps.length) {
+      if (f > rec.in) ps.push({ name: uniqueName('phase'), from: rec.in, to: f - 1 });
+      ps.push({ name: uniqueName('phase'), from: f, to: Math.max(f, rec.out) });
+    } else if (i >= 0) {
+      ps.splice(i + 1, 0, { name: uniqueName('phase'), from: f, to: ps[i].to }); ps[i].to = f - 1;
+    } else {
+      const next = ps.find(p => p.from > f);
+      ps.push({ name: uniqueName('phase'), from: f, to: next ? next.from - 1 : Math.max(f, rec.out) });
+    }
+    ps.sort((a, b) => a.from - b.from);
+    ni = ps.findIndex(p => p.from === f);
+  });
+  phSel = ni; redraw(); renamePhase(ni);
+}
+function deletePhase(i) {
+  const ps = rec.phases, ph = ps[i]; if (!ph) return;
+  edit(() => {
+    const pv = ps[i - 1], nx = ps[i + 1];
+    if (pv && pv.to + 1 === ph.from) pv.to = ph.to; else if (nx && nx.from === ph.to + 1) nx.from = ph.from;
+    ps.splice(i, 1);
+  });
+  phSel = -1; toast(`Phase ${ph.name} deleted`);
+}
+function renamePhase(i) {
+  const ph = rec.phases[i]; if (!ph) return;
+  const inp = $('phName'), [a, b] = spanX(ph.from, ph.to), wdt = Math.max(90, b - a);
+  inp.hidden = false; inp.value = ph.name;
+  inp.style.left = clamp((a + b) / 2 - wdt / 2, 2, g.W - wdt - 2) + 'px'; inp.style.top = g.p0 + 'px'; inp.style.width = wdt + 'px';
+  inp.focus(); inp.select();
+  let done = false;
+  const finish = ok => {
+    if (done) return; done = true; inp.hidden = true;
+    const v = inp.value.trim();
+    if (ok && v && v !== ph.name) edit(() => ph.name = v); else redraw();
+  };
+  inp.onkeydown = e => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') { e.stopPropagation(); finish(false); } };
+  inp.onblur = () => finish(true);
+}
+$('bPhase').onclick = () => splitPhase(curFrame());
+
+// ---------- box spans and keys on the timeline ----------
+function selectBox(i) { boxSel = i; if (!$('marksChk').checked) { $('marksChk').checked = true; store.set('recut:marks', true); } renderBoxes(); redraw(); }
+function deleteKey(i, k) {
+  const b = rec.boxes[i]; if (!b) return;
+  if (Object.keys(b.keys).length < 2) { toast('A box keeps its last key: delete the box instead'); return; }
+  edit(() => delete b.keys[k]);
+}
 
 // ---------- frame edits ----------
 function goFrame(f) {
@@ -626,8 +1318,8 @@ function goFrame(f) {
   redraw();
 }
 const trimDrops = () => { rec.drop = rec.drop.filter(d => d > rec.in && d < rec.out); };
-function setIn(f) { if (f >= rec.out) return; edit(() => { rec.in = f; trimDrops(); }); goFrame(f); }
-function setOut(f) { if (f <= rec.in) return; edit(() => { rec.out = f; trimDrops(); }); goFrame(f); }
+function setIn(f) { if (f >= rec.out) return; edit(() => { moveEdge('in', f); trimDrops(); }); goFrame(f); }
+function setOut(f) { if (f <= rec.in) return; edit(() => { moveEdge('out', f); trimDrops(); }); goFrame(f); }
 function toggleDrop(f) {
   if (f < rec.in || f > rec.out) return;
   edit(() => {
@@ -643,18 +1335,27 @@ $('bDrop').onclick = () => toggleDrop(curFrame());
 $('bHoldPlus').onclick = () => addHold(curFrame(), 1);
 $('bHoldMinus').onclick = () => addHold(curFrame(), -1);
 $('loopRec').onchange = () => edit(() => rec.loop = $('loopRec').checked);
+$('revRec').onchange = () => edit(() => rec.reverse = $('revRec').checked);
 $('undoBtn').onclick = doUndo; $('redoBtn').onclick = doRedo;
-$('revertBtn').onclick = () => { edit(() => rec = clone(saved)); $('loopRec').checked = !!rec.loop; selected = -1; redraw(); toast('Back to the saved recipe'); };
+$('revertBtn').onclick = () => { edit(() => rec = clone(saved)); syncToggles(); selected = -1; redraw(); toast('Back to the saved recipe'); };
 
 // ---------- presets ----------
 function preset(name) {
   edit(() => {
-    if (name === 'clip') rec.speed = [[1, 1], [N, 1]];
+    // over start..end only: points outside would shape nothing you can see
+    if (name === 'clip') rec.speed = [[rec.in, 1], [rec.out, 1]];
     if (name === 'fast') {
       const lim = limit();
-      const hit = (rec.phases || []).find(p => /strike|hit|удар|attack/i.test(p.name));
-      const [a, b] = hit ? [hit.from, hit.to] : clip.meta.analysis?.fastest || [1, 1];
-      rec.speed = [[1, lim], [Math.max(1.5, a - 2), lim], [a, 1], [b, 1], [Math.min(N - 0.5, b + 2), lim], [N, lim]];
+      const hit = (rec.phases || []).find(p => /strike|hit|удар|attack|active/i.test(p.name));
+      const [a, b] = hit ? [hit.from, hit.to] : clip.meta.analysis?.fastest || [rec.in, rec.in];
+      const pts = [], add = (x, y) => {
+        if (x < rec.in || x > rec.out) return;
+        if (pts.length && x - pts.at(-1)[0] < 0.5) { pts.at(-1)[1] = y; return; }
+        pts.push([x, y]);
+      };
+      add(rec.in, a <= rec.in && b >= rec.in ? 1 : lim); add(a - 2, lim); add(a, 1); add(b, 1); add(b + 2, lim);
+      if (rec.out - pts.at(-1)[0] >= 0.5) add(rec.out, b >= rec.out ? 1 : lim);
+      rec.speed = pts;
     }
   });
   selected = -1; closePops(); redraw();
@@ -663,6 +1364,7 @@ document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('clic
 
 // ---------- playback ----------
 function setPlaying(v) {
+  if (!v) linkPreview = null;
   playing = v; acc = 0; lastT = performance.now(); if (v) peek = 0;
   $('playBtn').innerHTML = icon(v ? 'pause' : 'play');
   $('playBtn').dataset.tip = (v ? 'Stop' : 'Play') + ' · Space';
@@ -675,8 +1377,12 @@ function loop(t) {
       acc -= 1 / DISPLAY_FPS;
       if (pauseLeft > 0) { if (--pauseLeft === 0) tickIdx = 0; continue; }
       if (tickIdx < ticks.length - 1) tickIdx++;
+      else if (chainNext()) break;
       else if (rec.loop) tickIdx = 0;
       else pauseLeft = Math.max(1, Math.round(pauseS * DISPLAY_FPS));
+      if (linkPreview && (linkPreview.pos.get(ticks[tickIdx]) ?? -1) >= linkPreview.trigger) {   // into the link's target
+        const lp = linkPreview; linkPreview = null; openAnim(lp.to, { at: lp.at, from: clip.name }); break;
+      }
     }
     redraw();
   }
@@ -699,13 +1405,26 @@ document.addEventListener('keydown', e => {
   if (mod || e.altKey) return;
   const f = curFrame();
   if (e.code === 'Space') { e.preventDefault(); $('playBtn').click(); }
+  else if (selected >= 0 && /^Arrow/.test(e.code)) {           // a selected point: ←→ frame, ↑↓ speed
+    e.preventDefault(); const big = e.shiftKey;
+    nudgePoint(e.code === 'ArrowRight' ? (big ? 2 : 0.5) : e.code === 'ArrowLeft' ? (big ? -2 : -0.5) : 0,
+      e.code === 'ArrowUp' ? (big ? 1.25 : 1.05) : e.code === 'ArrowDown' ? (big ? 0.8 : 1 / 1.05) : 1);
+  }
   else if (e.code === 'ArrowRight') { e.preventDefault(); goFrame(Math.min(N, f + 1)); }
   else if (e.code === 'ArrowLeft') { e.preventDefault(); goFrame(Math.max(1, f - 1)); }
   else if (e.code === 'KeyI') setIn(f);
   else if (e.code === 'KeyO') setOut(f);
   else if (e.code === 'KeyX') toggleDrop(f);
   else if (e.code === 'KeyH') addHold(f, e.shiftKey ? -1 : 1);
+  else if (e.code === 'KeyB') { $('marksChk').checked = !$('marksChk').checked; redraw(); }
+  else if (e.code === 'KeyP') splitPhase(f);
+  else if (e.code === 'KeyM') addMark(f);
+  else if (e.key === '/') { e.preventDefault(); $('filter').focus(); $('filter').select(); }
+  else if (e.code === 'KeyG') setOnion(!onion);
+  else if (e.code === 'BracketLeft') boxFromHere();
+  else if (e.code === 'BracketRight') boxToHere();
   else if ((e.code === 'Delete' || e.code === 'Backspace') && selected >= 0) removePoint(selected);
+  else if ((e.code === 'Delete' || e.code === 'Backspace') && boxSel >= 0 && $('marksChk').checked) $('boxDel').click();
   else if (e.key === '?') document.querySelector('[data-pop=help]').click();
 });
 
@@ -713,9 +1432,9 @@ document.addEventListener('keydown', e => {
 async function save() {
   if (!rec) return;
   try {
-    const r = await fetch('/api/recipe?clip=' + encodeURIComponent(clip.id), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rec) });
+    const r = await fetch(`/api/anim?char=${encodeURIComponent(char.id)}&anim=${encodeURIComponent(clip.name)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rec) });
     const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
-    saved = clone(rec); clip.recipe = clone(rec); changed();
+    saved = clone(rec); clip.recipe = clone(rec); char.anims[clip.name] = { recipe: clone(rec), summary: j.summary }; changed();
     if (j.summary.ticks !== ticks.length) toast(`Saved, but the CLI counts ${j.summary.ticks} ticks and the page ${ticks.length}`, 'bad', 7000);
     else if (j.warnings?.length) toast('Saved · ' + j.warnings.join('; '), 'bad', 6000);
     else toast('Saved · ' + j.file, 'ok');
@@ -726,46 +1445,332 @@ $('saveBtn').onclick = save;
 function redraw() { if (!rec) return; drawStage(); drawCurve(); }
 window.addEventListener('resize', () => { marksKey = ''; redraw(); });
 
+// ---------- character space: marks and boxes on the frame ----------
+// Character space: the reference stance's feet are (0, 0), one unit is a pixel of the reference
+// take, y down. A take maps into it by its align (origin, scale) — see recutlib/track.py.
+function alignOf(meta) {
+  if (meta.align) return { ox: meta.align.origin[0], oy: meta.align.origin[1], sc: meta.align.scale };
+  if (meta.track) return { ox: meta.track.feet[0][0], oy: meta.track.feet[0][1], sc: 1 };
+  const c = meta.crop; return { ox: c.x + c.w / 2, oy: c.y + c.h, sc: 1 };
+}
+/** source pixels → stage canvas pixels */
+function srcToStage(x, y) { const c = clip.meta.crop; return [stageGeo.x + (x - c.x) * stageGeo.s, stageGeo.y + (y - c.y) * stageGeo.s]; }
+function charToStage(x, y) { const a = alignOf(clip.meta); return srcToStage(a.ox + x / a.sc, a.oy + y / a.sc); }
+function stageToChar(px, py) {
+  const a = alignOf(clip.meta), c = clip.meta.crop;
+  const sx = c.x + (px - stageGeo.x) / stageGeo.s, sy = c.y + (py - stageGeo.y) / stageGeo.s;
+  return [(sx - a.ox) * a.sc, (sy - a.oy) * a.sc];
+}
+/** A box's rectangle on source frame f: keys, straight between them (recutlib/boxes.py rect_at). */
+function rectAt(b, f) {
+  if (f < b.from || f > b.to) return null;
+  const keys = Object.entries(b.keys).map(([k, v]) => [+k, v]).sort((p, q) => p[0] - q[0]);
+  if (!keys.length) return null;
+  if (f <= keys[0][0]) return keys[0][1];
+  if (f >= keys.at(-1)[0]) return keys.at(-1)[1];
+  for (let i = 0; i + 1 < keys.length; i++) {
+    const [a, ra] = keys[i], [b2, rb] = keys[i + 1];
+    if (f >= a && f <= b2) { const t = (f - a) / (b2 - a); return ra.map((v, j) => v + (rb[j] - v) * t); }
+  }
+}
+function boxStage(r) { const [x0, y0] = charToStage(r[0], r[1]), [x1, y1] = charToStage(r[0] + r[2], r[1] + r[3]); return [x0, y0, x1, y1]; }
+function drawMarks(f) {
+  const c = sctx, dpr = devicePixelRatio || 1;
+  const [gx, gy] = charToStage(0, 0);
+  c.strokeStyle = '#f2c46d'; c.lineWidth = 1.5 * dpr;
+  c.beginPath(); c.moveTo(gx - 9 * dpr, gy); c.lineTo(gx + 9 * dpr, gy); c.moveTo(gx, gy - 9 * dpr); c.lineTo(gx, gy + 9 * dpr); c.stroke();
+  const fe = clip.meta.track?.feet?.[f - 1];
+  if (fe) { const [x, y] = srcToStage(fe[0], fe[1]); c.fillStyle = '#6fbf73'; c.beginPath(); c.arc(x, y, 4 * dpr, 0, Math.PI * 2); c.fill(); }
+  (rec.boxes || []).forEach((b, i) => {
+    const r = rectAt(b, f); if (!r) return;
+    const [x0, y0, x1, y1] = boxStage(r), col = BOXC[b.kind] || '#e8a64e', on = i === boxSel;
+    c.fillStyle = col + (on ? '2e' : '18'); c.fillRect(x0, y0, x1 - x0, y1 - y0);
+    c.strokeStyle = col; c.lineWidth = (on ? 2.5 : 1.5) * dpr; c.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    const keyed = b.keys[f] != null;
+    c.fillStyle = col; c.font = `${11 * dpr}px -apple-system, "Segoe UI", sans-serif`; c.textBaseline = 'bottom';
+    c.fillText(b.kind + (keyed ? ' ◆' : ''), x0 + 2 * dpr, y0 - 2 * dpr);
+    if (on) for (const [hx, hy] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { c.fillStyle = '#fff'; c.fillRect(hx - 4 * dpr, hy - 4 * dpr, 8 * dpr, 8 * dpr); }
+  });
+}
+
+// ---------- boxes: list, add, drag ----------
+function renderBoxes() {
+  const bs = rec.boxes || [], f = curFrame();
+  if (boxSel >= bs.length) boxSel = -1;
+  $('boxList').innerHTML = bs.map((b, i) => `<div class="box${i === boxSel ? ' on' : ''}" data-box="${i}">` +
+    `<span><span class="k ${esc(b.kind)}">${esc(b.kind)}</span> <span class="r">${b.from}–${b.to}</span></span>` +
+    `<span class="r" data-tip="${rectAt(b, f) ? 'Keys' : 'Keys · not on this frame'}"${rectAt(b, f) ? '' : ' style="opacity:.5"'}>${Object.keys(b.keys).length} ◆</span></div>`).join('');
+  $('boxDel').disabled = boxSel < 0;
+}
+$('boxList').addEventListener('click', e => {
+  const d = e.target.closest('[data-box]'); if (!d) return;
+  boxSel = +d.dataset.box; $('marksChk').checked = true;
+  const b = rec.boxes[boxSel]; if (!rectAt(b, curFrame())) goFrame(b.from); else redraw(); renderBoxes();
+});
+function silhouette(f) {                  // the frame's silhouette box in character space
+  const bb = clip.meta.track?.bbox?.[f - 1]; if (!bb) return [-60, -240, 120, 240];
+  const a = alignOf(clip.meta);
+  return [(bb[0] - a.ox) * a.sc, (bb[1] - a.oy) * a.sc, bb[2] * a.sc, bb[3] * a.sc].map(Math.round);
+}
+function addBox(kind) {
+  const f = curFrame(), ph = (rec.phases || []).find(p => f >= p.from && f <= p.to);
+  const [from, to] = kind === 'body' ? [Math.min(rec.in, rec.out), Math.max(rec.in, rec.out)] : ph ? [ph.from, ph.to] : [f, Math.min(N, f + 4)];
+  const sil = silhouette(f), facesRight = char.facing !== 'left';
+  const r = kind === 'body' ? [Math.round(sil[0] + sil[2] * 0.2), sil[1], Math.round(sil[2] * 0.6), sil[3]]
+    : [facesRight ? sil[0] + sil[2] : sil[0] - Math.round(sil[2] * 0.4), Math.round(sil[1] + sil[3] * 0.3), Math.round(sil[2] * 0.4), Math.round(sil[3] * 0.2)];
+  edit(() => { rec.boxes.push({ kind, from, to, keys: { [f]: r } }); });
+  boxSel = rec.boxes.length - 1; $('marksChk').checked = true; renderBoxes(); redraw();
+}
+$('addHit').onclick = () => addBox('hit');
+$('addBody').onclick = () => addBox('body');
+function boxFromHere() { const b = rec.boxes[boxSel]; if (!b) return; const f = curFrame(); edit(() => { b.from = Math.min(f, b.to); if (!rectAt(b, f)) b.keys[f] = rectAt(b, b.to); }); }
+function boxToHere() { const b = rec.boxes[boxSel]; if (!b) return; const f = curFrame(); edit(() => { b.to = Math.max(f, b.from); }); }
+$('boxDel').onclick = () => { if (boxSel < 0) return; edit(() => rec.boxes.splice(boxSel, 1)); boxSel = -1; renderBoxes(); redraw(); };
+$('marksChk').onchange = () => { store.set('recut:marks', $('marksChk').checked); redraw(); };
+
+function stageLocal(e) { const r = stage.getBoundingClientRect(), dpr = devicePixelRatio || 1; return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; }
+function hitBox(px, py) {
+  const f = curFrame(), dpr = devicePixelRatio || 1, bs = rec.boxes || [];
+  const order = [...bs.keys()].sort((a, b) => (b === boxSel) - (a === boxSel));
+  for (const i of order) {
+    const r = rectAt(bs[i], f); if (!r) continue;
+    const [x0, y0, x1, y1] = boxStage(r), near = 9 * dpr;
+    for (const [hx, hy, k] of [[x0, y0, 'nw'], [x1, y0, 'ne'], [x0, y1, 'sw'], [x1, y1, 'se']])
+      if (Math.abs(px - hx) < near && Math.abs(py - hy) < near) return { i, mode: k };
+    if (px >= x0 && px <= x1 && py >= y0 && py <= y1) return { i, mode: 'move' };
+  }
+  return null;
+}
+stage.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || !rec || !$('marksChk').checked || !stageGeo) return;
+  const [px, py] = stageLocal(e), h = hitBox(px, py);
+  if (!h) { if (boxSel >= 0) { boxSel = -1; renderBoxes(); redraw(); } return; }
+  setPlaying(false); boxSel = h.i;
+  const f = curFrame(), b = rec.boxes[h.i];
+  boxDrag = { ...h, f, before: recKey(), start: stageToChar(px, py), rect: rectAt(b, f).slice() };
+  try { stage.setPointerCapture(e.pointerId); } catch {}
+  renderBoxes(); redraw();
+});
+stage.addEventListener('pointermove', e => {
+  const [px, py] = stageLocal(e);
+  if (!boxDrag) { stage.style.cursor = $('marksChk').checked && rec && stageGeo && hitBox(px, py) ? (hitBox(px, py).mode === 'move' ? 'move' : 'nwse-resize') : 'default'; return; }
+  const [cx, cy] = stageToChar(px, py), dx = cx - boxDrag.start[0], dy = cy - boxDrag.start[1];
+  let [x, y, w, h] = boxDrag.rect;
+  if (boxDrag.mode === 'move') { x += dx; y += dy; }
+  else {
+    let x1 = x + w, y1 = y + h;
+    if (boxDrag.mode.includes('w')) x += dx; else x1 += dx;
+    if (boxDrag.mode.includes('n')) y += dy; else y1 += dy;
+    [x, x1] = [Math.min(x, x1), Math.max(x, x1)]; [y, y1] = [Math.min(y, y1), Math.max(y, y1)];
+    w = Math.max(4, x1 - x); h = Math.max(4, y1 - y);
+  }
+  rec.boxes[boxDrag.i].keys[boxDrag.f] = [x, y, w, h].map(Math.round);
+  drawStage();
+});
+stage.addEventListener('pointerup', () => {
+  if (boxDrag && boxDrag.before !== recKey()) { undo.push(boxDrag.before); redo = []; changed(); }
+  boxDrag = null;
+});
+
+// ---------- root, next, the chain ----------
+$('rootSel').onchange = () => edit(() => rec.root = $('rootSel').value);
+$('nextSel').onchange = () => edit(() => rec.next = $('nextSel').value || null);
+$('chainChk').onchange = () => store.set('recut:chain', $('chainChk').checked);
+function renderTravel() {
+  const fe = clip.meta.track?.feet, k = kept();
+  if (!fe || k.length < 2) { $('travel').textContent = ''; return; }
+  const sc = alignOf(clip.meta).sc, a = fe[k[0] - 1], b = fe[k.at(-1) - 1];
+  const dx = Math.round((b[0] - a[0]) * sc), dy = Math.round((b[1] - a[1]) * sc);
+  const h = (clip.meta.track.bbox[0][3] || 1) * sc, far = Math.abs(dx) > 0.08 * h;
+  const warn = far && (rec.root || 'none') === 'none', sg = v => (v > 0 ? '+' : '') + v;
+  $('travel').innerHTML = `<span data-tip="${warn ? 'The feet travel far: turn root motion on' : 'How far the feet travel, px'}">` +
+    `${warn ? '<span class="dot" style="background:var(--accent)"></span>' : ''}↔ ${sg(dx)} · ↕ ${sg(dy)} px</span>`;
+}
+/** At the end of an animation in chain mode: a loop plays twice, then on to `next`. */
+function chainNext() {
+  if (!$('chainChk').checked || !rec.next || !char.anims[rec.next]) return false;
+  if (rec.loop && --loopsLeft > 0) { tickIdx = 0; return true; }
+  openAnim(rec.next, { playing: true });
+  return true;
+}
+
+// ---------- the side: the character, its animation tree (recutlib/tree.py) or its groups ----------
+let view = 'tree';
+const framePath = (c, take, f) => `/frames/${[...c.id.split('/'), take].map(encodeURIComponent).join('/')}/f_${String(f).padStart(3, '0')}.webp`;
+/** A character's face: the base pose's first frame, or the reference stance. */
+function avatar(c) {
+  const h = c.home && c.anims[c.home];
+  return h ? framePath(c, h.recipe.take, h.recipe.in) : c.ref ? framePath(c, c.ref, 1) : '';
+}
+const recipeOf = n => n === clip?.name ? rec : char.anims[n]?.recipe;
+/** The tree from the recipes (the open one as edited): the same walk as tree.py build(). */
+function buildTree() {
+  const names = Object.keys(char.anims), h = char.home && char.anims[char.home] ? char.home : null, nodes = [], seen = new Set();
+  const edges = a => {
+    const r = recipeOf(a), out = (r.links || []).filter(l => char.anims[l.to]).map(l => [l.to, l.label, 'link']);
+    if (r.next && char.anims[r.next]) out.push([r.next, null, 'next']);
+    return out;
+  };
+  const walk = (a, depth, via, label) => {
+    seen.add(a);
+    let back = false; const kids = [];
+    for (const [b, lab, kind] of edges(a)) { if (b === h && a !== h) back = true; else if (b !== a) kids.push([b, lab, kind]); }
+    nodes.push({ anim: a, depth, via, label, back, ref: false });
+    for (const [b, lab, kind] of kids) {
+      if (seen.has(b)) nodes.push({ anim: b, depth: depth + 1, via: kind, label: lab, back: false, ref: true });
+      else walk(b, depth + 1, kind, lab);
+    }
+  };
+  if (h) walk(h, 0, null, null);
+  return { home: h, nodes, loose: names.filter(n => !seen.has(n)) };
+}
+function animRow(n, { depth = 0, label = '', via = null, back = false, ref = false, act = '' } = {}) {
+  const a = char.anims[n], live = n === clip?.name, r = recipeOf(n), dirty = live && isDirty();
+  const sec = live ? ticks.length / DISPLAY_FPS : a.summary.sec;
+  const guides = '<i class="g"></i>'.repeat(depth);
+  const chip = label && label !== n ? `<span class="chip lb" data-tip="The event that starts it">${esc(label)}</span>` : via === 'next' && depth ? '<span class="nxt" data-tip="Plays when the one above ends">↳</span>' : '';
+  return `<button data-anim="${esc(n)}" class="row${live ? ' on' : ''}${ref ? ' ref' : ''}">${guides}${chip}` +
+    `<span class="nm">${depth === 0 && via === null && n === char.home ? '<span class="star" data-tip="Base pose">★</span>' : ''}${esc(n)}${dirty ? ' •' : ''}${ref ? ' ↗' : ''}</span>` +
+    `<small>${back ? '<span data-tip="Comes back to the base pose">⤶</span> ' : ''}${r.loop ? '↻ ' : ''}${r.reverse ? '◀ ' : ''}${fmtS(sec)}</small>${act}</button>`;
+}
+function renderTree() {
+  if (!char) return;
+  $('charName').textContent = char.name;
+  $('charSub').textContent = `${Object.keys(char.anims).length} animations`;
+  $('charImg').src = avatar(char) || '';
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+  const q = $('filter').value.trim().toLowerCase(), names = Object.keys(char.anims);
+  let html = '';
+  if (q) {                                          // a filter: every match, flat
+    const hits = names.filter(n => n.toLowerCase().includes(q));
+    html = hits.map(n => animRow(n)).join('') || '<div class="none pad">Nothing called that</div>';
+  } else if (view === 'tree') {
+    const t = buildTree();
+    if (!t.home) {
+      const opts = [...names].sort((a, b) => (recipeOf(b).loop - recipeOf(a).loop) || a.localeCompare(b));
+      html = `<div class="empty-tree"><b>Pick the base pose</b><span>The one the character keeps returning to — an idle, a stance. Actions start from it.</span>` +
+        `<select id="homeSel"><option value="">Base pose…</option>${opts.map(n => `<option value="${esc(n)}">${esc(n)}${recipeOf(n).loop ? ' ↻' : ''}</option>`).join('')}</select></div>` +
+        names.map(n => animRow(n)).join('');
+    } else {
+      html = t.nodes.map(nd => animRow(nd.anim, { ...nd, act: nd.depth === 1 && nd.via === 'link' && !nd.ref
+        ? `<span class="act" data-cut="${esc(nd.anim)}" data-tip="Don't start it from ${esc(t.home)}">×</span>` : '' })).join('');
+      if (t.loose.length) html += `<h2>Not in the tree</h2>` + t.loose.map(n => animRow(n, {
+        act: `<span class="act add" data-add="${esc(n)}" data-tip="Start it from ${esc(t.home)}, and come back">+</span>` })).join('');
+      html += `<div class="field base"><span>★ Base pose</span><select id="homeSel">${names.map(n => `<option value="${esc(n)}"${n === t.home ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
+    }
+  } else {
+    const inGroup = new Set(Object.values(char.groups).flat());
+    const groups = [...Object.entries(char.groups), ...(names.some(n => !inGroup.has(n)) ? [['other', names.filter(n => !inGroup.has(n))]] : [])];
+    html = groups.map(([g, ns]) => `<h2>${esc(g)}</h2>` + ns.filter(n => char.anims[n]).map(n => animRow(n)).join('')).join('');
+  }
+  $('tree').innerHTML = html;
+  const hs = $('homeSel'); if (hs) hs.onchange = () => hs.value && treeOp('home', hs.value);
+}
+$('tree').addEventListener('click', e => {
+  const add = e.target.closest('[data-add]'), cut = e.target.closest('[data-cut]');
+  if (add) { e.stopPropagation(); treeOp('add', add.dataset.add); return; }
+  if (cut) { e.stopPropagation(); treeOp('cut', cut.dataset.cut); return; }
+  const b = e.target.closest('[data-anim]'); if (b && b.dataset.anim !== clip?.name) openAnim(b.dataset.anim);
+});
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { view = b.dataset.view; store.set('recut:view', view); renderTree(); });
+$('filter').addEventListener('input', renderTree);
+$('filter').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { $('filter').value = ''; $('filter').blur(); renderTree(); }
+  if (e.key === 'Enter') { const b = $('tree').querySelector('[data-anim]'); if (b) { openAnim(b.dataset.anim); $('filter').blur(); } }
+});
+/** Tree edits are written to the files at once, as `recut.py tree` does; an animation with unsaved changes is left alone. */
+async function treeOp(op, anim) {
+  try {
+    const j = await api('/api/tree', { op, anim, unsaved: isDirty() ? [clip.name] : [] });
+    applyChar(j.character);
+    toast(j.said.join(' · '), 'ok', 6000);
+  } catch (err) { toast(err.message, 'bad', 6000); renderTree(); }
+}
+/** Fresh character data from the server: the open animation follows its file unless it has unsaved changes. */
+function applyChar(c) {
+  const dirty = isDirty();
+  chars[chars.findIndex(x => x.id === c.id)] = c; char = c;
+  const a = char.anims[clip.name];
+  if (a) { saved = clone(a.recipe); if (!dirty) { rec = clone(saved); syncToggles(); } }
+  changed();
+}
+function renderChars() {
+  $('charPop').innerHTML = chars.map(c => `<button data-char="${esc(c.id)}" class="${c.id === char?.id ? 'on' : ''}">` +
+    `<img src="${avatar(c)}" alt=""><span><b>${esc(c.name)}</b><small>${Object.keys(c.anims).length} animations · ${esc(c.id)}</small></span></button>`).join('');
+}
+$('charBtn').addEventListener('click', renderChars, true);
+$('charPop').addEventListener('click', e => { const b = e.target.closest('[data-char]'); if (b) { closePops(); if (b.dataset.char !== char.id) openChar(b.dataset.char); } });
+
 // ---------- loading ----------
 function showEmpty(html) { $('empty').innerHTML = html; $('empty').hidden = !html; $('hud').hidden = !!html; }
-async function openClip(id) {
-  setPlaying(false);
-  clip = clips.find(c => c.id === id); N = clip.meta.frames; clipFps = clip.meta.fps || 24;
-  store.set('recut:clip', id); showEmpty('<span>Loading frames…</span>');
-  imgs = await Promise.all(Array.from({ length: N }, (_, i) => new Promise(res => {
+async function takeImages(take, n) {
+  const key = char.id + '/' + take;
+  if (imgCache.has(key)) { const v = imgCache.get(key); imgCache.delete(key); imgCache.set(key, v); return v; }
+  showEmpty('<span>Loading frames…</span>');
+  const path = [...char.id.split('/'), take].map(encodeURIComponent).join('/');
+  const list = await Promise.all(Array.from({ length: n }, (_, i) => new Promise(res => {
     const im = new Image(); im.onload = im.onerror = () => res(im);
-    im.src = `/frames/${clip.id.split('/').map(encodeURIComponent).join('/')}/f_${String(i + 1).padStart(3, '0')}.webp`;
+    im.src = `/frames/${path}/f_${String(i + 1).padStart(3, '0')}.webp`;
   })));
+  imgCache.set(key, list);
+  while (imgCache.size > 6) imgCache.delete(imgCache.keys().next().value);
   showEmpty('');
-  saved = clone(clip.recipe);
-  const draft = store.get('recut:draft:' + id);
+  return list;
+}
+async function openAnim(name, { playing: keepPlaying = false, at = 0, from = '' } = {}) {
+  setPlaying(false);
+  const a = char.anims[name], take = char.takes[a.recipe.take];
+  clip = { id: char.id + '::' + name, name, meta: take, recipe: a.recipe, repeats: take.repeats };
+  N = take.frames; clipFps = take.fps || 24;
+  store.set('recut:anim:' + char.id, name);
+  imgs = await takeImages(a.recipe.take, N);
+  saved = clone(a.recipe);
+  const draft = store.get('recut:draft:' + clip.id);
   rec = draft || clone(saved);
-  rec.drop ||= []; rec.hold ||= {}; rec.phases ||= [];
-  undo = []; redo = []; marksKey = '';
-  $('loopRec').checked = !!rec.loop;
-  tickIdx = 0; peek = 0; selected = -1;
+  rec.drop ||= []; rec.hold ||= {}; rec.phases ||= []; rec.boxes ||= []; rec.root ||= 'none'; rec.next ??= null;
+  undo = []; redo = []; marksKey = ''; boxSel = -1; phSel = -1; zone = null; $('phName').hidden = true;
+  $('nextSel').innerHTML = '<option value="">— nothing —</option>' + Object.keys(char.anims).filter(n => n !== name)
+    .map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  syncToggles();
+  tickIdx = 0; peek = 0; selected = -1; loopsLeft = 2; linkSel = -1; fitsKey = '';
+  if (at) {                                       // entered by a link: on its frame, or the next one that plays
+    simulate();
+    const k = keptFrames(rec), e = k.includes(at) ? at : (k.find(f => rec.reverse ? f < at : f > at) ?? k.at(-1)), p = k.indexOf(e);
+    tickIdx = Math.max(0, ticks.findIndex(f => k.indexOf(f) >= p));
+    toast(`${from} → ${name} on frame ${e}`);
+  }
   changed();
   if (draft && isDirty()) toast('Unsaved changes from last time are back');
+  const next = rec.next && char.anims[rec.next];          // the chain plays on without waiting
+  if (next) takeImages(next.recipe.take, char.takes[next.recipe.take].frames).then(() => showEmpty(''));
   setPlaying(true);
+}
+async function openChar(id) {
+  char = chars.find(c => c.id === id); store.set('recut:char', id);
+  const names = Object.keys(char.anims);
+  if (!names.length) { clip = null; $('tree').innerHTML = ''; $('charName').textContent = char.name; $('charSub').textContent = 'no animations'; $('charImg').src = avatar(char); showEmpty(`<b>No animations in ${esc(char.name)} yet</b><code>python3 recut.py anim ${esc(char.id)} &lt;name&gt; take=&lt;take&gt;</code>`); return; }
+  const last = store.get('recut:anim:' + id);
+  renderChars();
+  await openAnim(names.includes(last) ? last : char.home && names.includes(char.home) ? char.home : names[0]);
 }
 (async () => {
   setBg(store.get('recut:bg') || bg); setWatch(store.get('recut:watch') || 1);
   pauseS = store.get('recut:pause') ?? 0.5; $('pause').value = pauseS;
+  $('marksChk').checked = !!store.get('recut:marks'); $('chainChk').checked = !!store.get('recut:chain'); setOnion(!!store.get('recut:onion'));
   document.querySelectorAll('kbd.mod').forEach(k => k.textContent = MAC ? '⌘' : 'Ctrl');
   $('undoBtn').dataset.tip = `Undo · ${MOD}Z`; $('redoBtn').dataset.tip = `Redo · ${MAC ? '⇧⌘Z' : 'Ctrl+Y'}`;
   $('bIn').dataset.tip = 'Start here · I'; $('bOut').dataset.tip = 'End here · O'; $('bDrop').dataset.tip = 'Cut this frame or bring it back · X';
   setPlaying(false); $('undoBtn').disabled = $('redoBtn').disabled = $('revertBtn').disabled = true;
-  const data = await (await fetch('/api/clips')).json();
-  clips = data.clips;
-  $('clipSel').innerHTML = clips.map(c => `<option value="${esc(c.id)}">${esc(c.id)}</option>`).join('');
-  $('clipSel').onchange = () => openClip($('clipSel').value);
-  const last = store.get('recut:clip'), first = clips.find(c => c.id === last) ? last : clips[0]?.id;
+  const data = await (await fetch('/api/characters')).json();
+  chars = data.characters;
+  view = store.get('recut:view') || 'tree';
+  const last = store.get('recut:char'), first = chars.find(c => c.id === last) ? last : chars[0]?.id;
   if (!first) {
-    document.querySelectorAll('#tools button, header button, #clipSel').forEach(b => b.disabled = true);
-    showEmpty(`<b>No clips yet</b><span>Folder: ${esc(data.root)}</span><code>python3 recut.py import &lt;video&gt; &lt;clip-dir&gt;</code>`);
+    document.querySelectorAll('#tools button, header button, #charBtn').forEach(b => b.disabled = true);
+    showEmpty(`<b>No characters yet</b><span>Folder: ${esc(data.root)}</span><code>python3 recut.py import &lt;video&gt; &lt;character-dir&gt;</code>`);
     return;
   }
-  $('clipSel').value = first; await openClip(first);
+  await openChar(first);
   requestAnimationFrame(t => { lastT = t; loop(t); });
 })();
 </script>

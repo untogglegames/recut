@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recut export</title>
+<style>
+  :root { --bg: #131317; --panel: #1a1a1f; --raised: #24242b; --line: #2c2c34; --text: #ececef; --dim: #8e8d98; --accent: #e8a64e; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; grid-template-columns: 240px 1fr; background: var(--bg); color: var(--text);
+    font: 13px/1.4 -apple-system, "Segoe UI", sans-serif; }
+  nav { background: var(--panel); border-right: 1px solid var(--line); padding: 14px; overflow: auto; }
+  nav h1 { font-size: 15px; margin: 0 0 4px; } nav .sub { color: var(--dim); margin-bottom: 12px; }
+  nav h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--dim); margin: 16px 0 6px; }
+  nav button { display: flex; justify-content: space-between; width: 100%; padding: 5px 8px; margin: 1px 0; border: 0; border-radius: 6px;
+    background: transparent; color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+  nav button:hover { background: var(--raised); } nav button.on { background: var(--raised); color: var(--accent); }
+  nav button small { color: var(--dim); font-variant-numeric: tabular-nums; }
+  main { display: flex; flex-direction: column; min-width: 0; }
+  .bar { display: flex; gap: 14px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--panel); color: var(--dim); }
+  .bar label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .bar b { color: var(--text); font-weight: 600; }
+  canvas { flex: 1; width: 100%; min-height: 0; display: block; }
+  #links { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--panel); min-height: 42px; align-items: center; color: var(--dim); }
+  #links button { font: inherit; color: var(--text); background: var(--raised); border: 1px solid #3a3a44; border-radius: 7px; height: 26px; padding: 0 10px; cursor: pointer; }
+  #links button { opacity: .55; }
+  #links button.open { opacity: 1; border-color: var(--accent); }
+  #links button.wait { opacity: 1; background: rgba(232,166,78,.25); }
+  #mark { color: var(--accent); font-weight: 600; transition: opacity .4s; }
+</style>
+</head>
+<body>
+<nav><h1 id="title"></h1><div class="sub" id="sub"></div><div id="list"></div></nav>
+<main>
+  <div class="bar">
+    <b id="now">—</b><span id="phase"></span><span id="mark"></span><span style="flex:1"></span>
+    <label><input type="checkbox" id="boxes" checked> boxes</label>
+    <label><input type="checkbox" id="chain" checked> then next</label>
+    <label><input type="checkbox" id="mirror"> mirror</label>
+    <label>speed <select id="speed"><option value="1">1×</option><option value="0.5">½</option><option value="0.25">¼</option></select></label>
+  </div>
+  <div id="links"></div>
+  <canvas id="c"></canvas>
+</main>
+<script type="module">
+import { loadRecut, RecutSprite } from './recut-player.js';
+const lib = await loadRecut(__DATA__), d = lib.data, $ = id => document.getElementById(id);
+const c = $('c'), ctx = c.getContext('2d');
+$('title').textContent = d.name;
+$('sub').textContent = `${Object.keys(d.anims).length} animations · ${d.frames.length} frames · ${d.atlases.length} atlas${d.atlases.length > 1 ? 'es' : ''} · scale ${d.scale}`;
+const grouped = {};
+for (const [n, a] of Object.entries(d.anims)) (grouped[a.group || 'other'] ||= []).push(n);
+$('list').innerHTML = Object.entries(grouped).map(([g, ns]) => `<h2>${g}</h2>` + ns.map(n =>
+  `<button data-a="${n}">${n === d.home ? '★ ' : ''}${n}<small>${(d.anims[n].ticks / 60).toFixed(2)} s${d.anims[n].loop ? ' ↻' : ''}</small></button>`).join('')).join('');
+const k = new RecutSprite(lib);
+let markT = 0;
+k.onMark = m => { $('mark').textContent = '◆ ' + m; $('mark').style.opacity = 1; markT = 30; };
+// links of the playing animation: a button each, lit while the current step is inside its window
+let linksFor = null;
+function renderLinks() {
+  const ls = k.anim?.links || [];
+  if (linksFor !== k.name) {
+    linksFor = k.name;
+    $('links').innerHTML = ls.length ? ls.map((l, i) => `<button data-l="${i}" title="${l.label ? 'label ' + l.label + ' → ' : ''}${l.to} from its step ${l.at}">${l.label || '→ ' + l.to}</button>`).join('')
+      : '<span>no links from here</span>';
+    // pressed outside its window, a link waits for it (an input buffer, as a game would) until the animation ends
+    $('links').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { const l = ls[+b.dataset.l]; if (!k.link(l.label || l.to)) queued = { l, from: k.name }; });
+  }
+  const open = new Set(k.links());
+  $('links').querySelectorAll('[data-l]').forEach(b => {
+    const l = ls[+b.dataset.l]; b.classList.toggle('open', open.has(l)); b.classList.toggle('wait', queued?.l === l);
+    b.title = open.has(l) ? 'open now' : 'waits for its window';
+  });
+}
+let queued = null;
+function takeQueued() {
+  if (!queued) return;
+  if (queued.from !== k.name || k.finished) { queued = null; return; }
+  if (k.link(queued.l.label || queued.l.to)) queued = null;
+}
+let pick = d.home || Object.keys(d.anims)[0], hold = 0;
+const start = n => { pick = n; k.x = 0; k.y = 0; k.play(n); document.querySelectorAll('[data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === n)); };
+document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => start(b.dataset.a));
+$('mirror').onchange = () => { k.facing = $('mirror').checked ? (d.facing === 'left' ? 'right' : 'left') : d.facing; start(pick); };
+$('chain').onchange = () => { k.followNext = $('chain').checked; };
+start(pick);
+let last = performance.now(), acc = 0;
+function frame(t) {
+  acc += Math.min(0.1, (t - last) / 1000) * +$('speed').value; last = t;
+  while (acc >= 1 / 60) {
+    acc -= 1 / 60;
+    if (k.finished) { if (++hold > 30) { hold = 0; start(pick); } } else { k.tick(); takeQueued(); }
+  }
+  const r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  c.width = r.width * dpr; c.height = r.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, r.width, r.height);
+  const gx = r.width / 2, gy = r.height * 0.8;
+  ctx.fillStyle = '#1d1d23'; ctx.fillRect(0, gy, r.width, r.height - gy);
+  ctx.strokeStyle = '#3a3a44'; ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(r.width, gy); ctx.stroke();
+  ctx.save(); ctx.translate(gx, gy);
+  if (Math.abs(k.x) > r.width / 2) k.x = 0;
+  k.draw(ctx, { boxes: $('boxes').checked });
+  ctx.fillStyle = '#e8a64e'; ctx.fillRect(k.x - 3, k.y - 1, 6, 2);
+  ctx.restore();
+  $('now').textContent = k.name; $('phase').textContent = k.step?.phase || '';
+  if (markT > 0 && --markT === 0) $('mark').style.opacity = 0;
+  renderLinks();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

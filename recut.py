@@ -1,371 +1,183 @@
 #!/usr/bin/env python3
-"""Recut — turn a clip from a video generator into a game animation.
+"""Recut — clips from a video generator → a character's game animations.
 
-Agent-first: every step is a command and a JSON file; the page (`recut.py serve`) edits the same
-recipe by hand. Standard Python 3.9+, ffmpeg and ImageMagick 7 (`magick`) on PATH.
+Agent-first: every step is a command and a JSON file; the page (`recut.py serve`) edits the same files
+by hand. Standard Python 3.9+, ffmpeg and ImageMagick 7 (`magick`) on PATH.
 
-    recut.py import  <video> <clip-dir> [--phases "windup:1-23,strike:24-30"] [--key magenta|none] [--keyed dir]
-    recut.py show    <clip-dir>                 summary: frames, recipe, durations, motion hints
-    recut.py sheet   <clip-dir> [--from A --to B --every K] [-o file.png]
-    recut.py set     <clip-dir> in=17 out=70 drop=5,10-12 undrop=11 hold=30:4 \\
-                                speed="1:2.5 22:2.5 24:1 30:1 32:2.5 72:2.5" phases="windup:1-23,..." loop=1
-    recut.py preview <clip-dir> [-o file.mp4] [--loops 3] [--watch 0.5] [--bg 0x2a2a30]
-    recut.py check   <clip-dir>                 errors → exit code 1
-    recut.py ticks   <clip-dir>                 source frame for every display tick (JSON)
-    recut.py list    [root]                     every clip under root
-    recut.py serve   [root] [--port 9310]       the page: http://127.0.0.1:9310/
+A character is a folder (see recutlib/model.py):
+    character.json            name, facing, ref (the take whose first frame is the stance), home (the base
+                              pose of the animation tree), groups, export
+    takes/<take>/             one imported video: clip.json (analysis, track, align), frames/f_001.webp …
+    anims/<anim>.json         a recipe over a take: in/out, drop, hold, phases, speed, loop, reverse,
+                              root (none|x|y|xy), next, boxes, links, marks
 
-A clip is a folder:
-    clip.json      written by import: source video, fps, frame count, crop, motion analysis
-    recipe.json    the edit: in/out, dropped frames, holds, phases, speed curve, loop
-    frames/        f_001.webp … — every source frame, background removed, one crop for all
-    .recut/        work files (raw and keyed PNG, sheets, previews) — keep out of git
+    recut.py init     <char> [name=… facing=left|right ref=<take> scale=0.5 height=… format=webp|png quality=90|lossless atlas=2048]
+    recut.py import   <video> <char> [--take NAME] [--anim NAME | --no-anim] [--key auto|magenta|green|blue|none] [--keyed DIR] [--phases …]
+    recut.py screen   <picture> […]           which screen colour suits this character (before generating clips)
+    recut.py loops    <char> <take> <A-B frames long> [--within A-B]   the cleanest cycles (a walk, a breath, a held pose)
+    recut.py fix      <char> <take> [islands=A-B[:keep]] [erase=A-B:x,y,w,h] [grey=A-B:x,y,w,h[:hue-hue]]
+                             [neutral=A-B:x,y,w,h[:keep %][:soft]]
+                                             stray pieces off / a rectangle cleared / a hue made grey / colour toned down
+    recut.py anim     <char> <anim> [take=<take>] in=17 out=70 drop=5,10-12 drop=repeats undrop=11 hold=30:4 \\
+                                    speed="1:2.5 22:2.5 24:1 30:1" phases="windup:1-23,strike:24-30" loop=1 reverse=1 \\
+                                    root=x next=<anim> group=<group>          (a new name needs take=)
+                                    marks="28:contact 45:step" mark=50:swish unmark=45   (named frames for sounds, effects)
+    recut.py link     <char> <anim> [<to> [at=auto|N] [from=auto|end|any|phase:<name>|A-B,C-D] [label=…] [del]] [--json] [--dry]
+                                             where the pose lets the fighter go into <to>, and the frame to enter it
+                                             at; no <to>: the links with their seams
+    recut.py tree     <char> [home=<anim>] [add <anim> [label=…] [back=0] | cut <anim>] [--json]
+                                             the animation tree: the base pose (idle), the actions that start from
+                                             it (links from it), their parts (next, links out of loops), the way back
+    recut.py show     <char> [<anim>]          the character (takes, animations, problems) or one animation
+    recut.py check    <char> [<anim>] [--fast] errors → exit code 1; warnings for links whose pose jumps
+    recut.py sheet    <char> <anim> [--marks] [--from A --to B --every K] [-o file.png]
+    recut.py preview  <char> <anim> [-o file.mp4] [--loops 3] [--watch 0.5]
+    recut.py track    <char> [<take> …]        silhouette box and feet per frame (import does it)
+    recut.py align    <char> [<take>] [scale=… origin=x,y frame=K]   line takes up with the reference stance
+    recut.py boxes    <char> <anim> [auto [body] [hit=24-30|phase:<name>] | add <kind> <range> x,y,w,h |
+                                    key <#n> <frame> x,y,w,h | span <#n> <range> | del <#n|kind>]
+    recut.py export   <char> [-o dir] [--anims a,b] [--format webp|png] [--quality 90|lossless]
+                             [--scale 0.5 | --height 360] [--from frames|video] [--atlas 2048]
+    recut.py ticks    <char> <anim>            source frame for every display tick (JSON)
+    recut.py list     [root]                   every character and animation under a folder
+    recut.py clean    [root]                   delete work files (.recut/raw, keyed, previews)
+    recut.py migrate  <old-clips-dir> <char>   clip folders of Recut 1 → takes + animations
+    recut.py serve    [root] [--port 9310]     the page: http://127.0.0.1:9310/
 
-Frame numbers are always the source clip's (1…N), so editing never renumbers anything, and the same
-recipe applies to an upscale of the same video (an upscaler without frame interpolation keeps the count).
-
-Timing: the game runs in display ticks (60 a second). Each tick the position in the clip grows by
-speed × clip_fps / 60; speed is a curve of [frame, multiplier] points (monotone spline in log speed).
-×1 is the clip as shot; above display_fps / clip_fps (×2.5 for 24 fps) some frames are never shown.
+Frame numbers are always the source video's (1…N): editing never renumbers anything, and a recipe fits
+an upscale of the same video. Character space: the reference stance's feet are (0, 0), one unit is a
+pixel of the reference take, y down — boxes are given in it.
 """
 import argparse
-import json
-import math
-import os
 import shutil
-import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-DISPLAY_FPS = 60
-PAD = 24
-FONT = next((f for f in ("/System/Library/Fonts/Supplemental/Arial.ttf", "C:/Windows/Fonts/arial.ttf",
-                         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf") if Path(f).exists()), None)
-SKIP_DIRS = {".git", ".recut", "node_modules", "build", ".godot", "__pycache__"}
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from recutlib.util import read_json, write_json, files, ranges, fmt_sec, truthy, parse_range, SKIP_DIRS  # noqa: E402
+from recutlib.timing import DISPLAY_FPS, ticks, summary  # noqa: E402
+from recutlib.model import (Character, default_anim, find_characters, problems, apply_pairs, range_arg,  # noqa: E402
+                            NAME)
+from recutlib import media, track, boxes as bx, sheet, export, links  # noqa: E402
 
 
-# ---------------------------------------------------------------- clip files
-def clip_dir(path):
-    return Path(path).resolve()
+def char(a):
+    return Character(a.char)
 
 
-def load(path):
-    d = clip_dir(path)
-    if not (d / "clip.json").exists():
-        sys.exit(f"no clip in {d}: run recut.py import first")
-    meta = json.loads((d / "clip.json").read_text())
-    rf = d / "recipe.json"
-    rec = json.loads(rf.read_text()) if rf.exists() else default_recipe(meta["frames"])
-    rec.setdefault("drop", [])
-    rec.setdefault("hold", {})
-    rec.setdefault("phases", [])
-    rec.setdefault("loop", False)
-    return d, meta, rec
-
-
-def default_recipe(n):
-    return {"in": 1, "out": n, "drop": [], "hold": {}, "phases": [], "speed": [[1, 1], [n, 1]], "loop": False}
-
-
-def save_recipe(d, rec):
-    (Path(d) / "recipe.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1) + "\n")
-
-
-def find_clips(root):
-    root = Path(root).resolve()
-    for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(n for n in dirnames if n not in SKIP_DIRS and not n.startswith("._"))
-        if "clip.json" in filenames:
-            yield Path(dirpath)
-            dirnames[:] = []
-
-
-def run(cmd, **kw):
-    return subprocess.run(cmd, check=True, **kw)
-
-
-def frame(d, i):
-    return Path(d) / "frames" / f"f_{i:03d}.webp"
-
-
-def clear(folder, pattern):
-    for f in Path(folder).glob(pattern):
-        if not f.name.startswith("._"):
-            f.unlink(missing_ok=True)
-
-
-# ---------------------------------------------------------------- timing (same as web/timing.js)
-def spline(points):
-    xs = [p[0] for p in points]
-    ys = [math.log(p[1]) for p in points]
-    n = len(points)
-    if n == 1:
-        return lambda x: math.exp(ys[0])
-    d = [(ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]) for i in range(n - 1)]
-    m = [0.0] * n
-    m[0], m[-1] = d[0], d[-1]
-    for i in range(1, n - 1):
-        m[i] = 0 if d[i - 1] * d[i] <= 0 else (d[i - 1] + d[i]) / 2
-    for i in range(n - 1):
-        if d[i] == 0:
-            m[i] = m[i + 1] = 0
-            continue
-        a, b = m[i] / d[i], m[i + 1] / d[i]
-        h = a * a + b * b
-        if h > 9:
-            t = 3 / math.sqrt(h)
-            m[i], m[i + 1] = t * a * d[i], t * b * d[i]
-
-    def f(x):
-        if x <= xs[0]:
-            return math.exp(ys[0])
-        if x >= xs[-1]:
-            return math.exp(ys[-1])
-        i = 0
-        while x > xs[i + 1]:
-            i += 1
-        h = xs[i + 1] - xs[i]
-        t = (x - xs[i]) / h
-        t2, t3 = t * t, t * t * t
-        return math.exp((2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m[i]
-                        + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m[i + 1])
-    return f
-
-
-def kept_frames(rec):
-    drop = set(rec.get("drop", []))
-    return [f for f in range(rec["in"], rec["out"] + 1) if f not in drop]
-
-
-def ticks(rec, clip_fps):
-    """Source frame number for every display tick."""
-    kept = kept_frames(rec)
-    sp = spline(rec["speed"])
-    hold = {int(k): int(v) for k, v in rec.get("hold", {}).items()}
-    out, pos, step, last = [], 0.0, clip_fps / DISPLAY_FPS, None
-    while pos < len(kept) and len(out) < 20000:
-        i = int(pos)
-        f = kept[i]
-        out.append(f)
-        if f != last:
-            out += [f] * hold.get(f, 0)
-            last = f
-        x = f + (pos - i) * ((kept[i + 1] - f) if i + 1 < len(kept) else 1)
-        pos += sp(x) * step
-    return out
-
-
-def summary(meta, rec):
-    t = ticks(rec, meta["fps"])
-    kept = kept_frames(rec)
-    shown = set(t)
-    phases = [{**ph,
-               "sec": round(sum(1 for f in t if ph["from"] <= f <= ph["to"]) / DISPLAY_FPS, 3),
-               "source_sec": round((ph["to"] - ph["from"] + 1) / meta["fps"], 3),
-               "skipped": [f for f in kept if ph["from"] <= f <= ph["to"] and f not in shown]}
-              for ph in rec.get("phases", [])]
-    return {"ticks": len(t), "sec": round(len(t) / DISPLAY_FPS, 3),
-            "source_sec": round(meta["frames"] / meta["fps"], 3),
-            "kept": len(kept), "frames": meta["frames"],
-            "skipped": [f for f in kept if f not in shown], "phases": phases}
-
-
-# ---------------------------------------------------------------- background removal
-def probe_fps(video):
-    s = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate",
-                        "-of", "csv=p=0", str(video)], check=True, capture_output=True, text=True).stdout.strip()
-    num, den = (s.split("/") + ["1"])[:2]
-    return round(int(num) / int(den), 3)
-
-
-def key_magenta(video, out, softness=0.85):
-    """Cut a fighter off a magenta background without a pink rim.
-
-    Per pixel: magenta-ness m = min(R,B) − G (background ~210, character ~0) gives alpha; the
-    background share is un-mixed from edge pixels, C = (I − (1−a)·bg) / a; leftover pink spill
-    (R and B both above G) is pressed down. Background colour = average of three corners of frame 1.
-    """
-    w, h = map(int, subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                                    "stream=width,height", "-of", "csv=p=0", str(video)],
-                                   check=True, capture_output=True, text=True).stdout.strip().split(","))
-    rgb = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-frames:v", "1", "-f", "rawvideo",
-                          "-pix_fmt", "rgb24", "-"], check=True, capture_output=True).stdout
-    acc, n = [0, 0, 0], 0
-    for x0, y0 in ((0, 0), (w - 40, 0), (0, h - 40)):
-        for y in range(y0, y0 + 40):
-            for x in range(x0, x0 + 40):
-                j = (y * w + x) * 3
-                acc[0] += rgb[j]; acc[1] += rgb[j + 1]; acc[2] += rgb[j + 2]
-                n += 1
-    br, bg, bb = (int(c / n) for c in acc)
-    hi, lo = round((min(br, bb) - bg) * softness, 1), 25
-    if hi <= lo + 10:
-        sys.exit(f"background {br},{bg},{bb} is not magenta: use --key none")
-    a = f"clip(({hi}-(min(r(X,Y),b(X,Y))-g(X,Y)))/({hi}-{lo}),0,1)"
-    ur = f"clip((r(X,Y)-(1-{a})*{br})/max({a},0.02),0,255)"
-    ug = f"clip((g(X,Y)-(1-{a})*{bg})/max({a},0.02),0,255)"
-    ub = f"clip((b(X,Y)-(1-{a})*{bb})/max({a},0.02),0,255)"
-    s = f"max(0,min({ur},{ub})-{ug})"
-    out.mkdir(parents=True, exist_ok=True)
-    clear(out, "f_*.png")
-    run(["ffmpeg", "-v", "error", "-i", str(video), "-vf",
-         f"format=gbrap,geq=r='{ur}-{s}':g='{ug}':b='{ub}-{s}':a='if(lt({a},0.06),0,255*{a})'",
-         str(out / "f_%03d.png")])
-    return [br, bg, bb]
-
-
-# ---------------------------------------------------------------- motion analysis
-def read_small(folder, n, width=160):
-    """Frames shrunk and laid on mid grey, as luminance 0…255."""
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-start_number", "1", "-i", str(Path(folder) / "f_%03d.png"),
-                          "-vf", f"scale={width}:-2:flags=area,format=rgba", "-f", "rawvideo", "-"],
-                         check=True, capture_output=True).stdout
-    size = len(raw) // n
-    out = []
-    for k in range(n):
-        b = raw[k * size:(k + 1) * size]
-        px = bytearray(size // 4)
-        for j in range(0, size, 4):
-            a = b[j + 3] / 255
-            px[j // 4] = int((b[j] * 0.3 + b[j + 1] * 0.59 + b[j + 2] * 0.11) * a + 128 * (1 - a))
-        out.append(px)
-    return out
-
-
-def diff(a, b):
-    return sum(abs(x - y) for x, y in zip(a, b)) / len(a) / 255
-
-
-def analyse(small):
-    n = len(small)
-    motion = [0.0] + [diff(small[i - 1], small[i]) for i in range(1, n)]
-    from_first = [diff(small[0], s) for s in small]
-    from_last = [diff(small[-1], s) for s in small]
-    ms = sorted(motion[1:])
-    noise, med = ms[max(0, len(ms) // 10)], ms[len(ms) // 2]
-    still = 1.6 * noise
-    lead = 1                                          # quiet start: motion near noise and pose not moved away
-    while lead < n and motion[lead] < still and from_first[lead] < 3 * still:
-        lead += 1
-    trail = n
-    while trail > 1 and motion[trail - 1] < still and from_last[trail - 2] < 3 * still:
-        trail -= 1
-    slow, run_ = [], None                              # slow stretches: under a third of the median, 4+ frames
-    for i in range(1, n):
-        if motion[i] < med / 3:
-            run_ = run_ or [i, i]
-            run_[1] = i
+# ---------------------------------------------------------------- init / import / anim
+def cmd_init(a):
+    ch = Character(a.char, create=True)
+    for kv in a.pairs:
+        k, v = kv.split("=", 1)
+        if k in ("name", "facing", "ref"):
+            if k == "facing" and v not in ("left", "right"):
+                sys.exit("facing is left or right")
+            ch.data[k] = v
+        elif k in ("scale", "height", "atlas"):
+            ch.data["export"][k] = float(v) if k == "scale" else int(v)
+            if k == "height":
+                ch.data["export"].pop("scale", None)
+        elif k in ("format", "quality"):
+            ch.data["export"][k] = v if k == "format" or v == "lossless" else int(v)
         else:
-            if run_ and run_[1] - run_[0] >= 3:
-                slow.append([run_[0] + 1, run_[1] + 1])
-            run_ = None
-    if run_ and run_[1] - run_[0] >= 3:
-        slow.append([run_[0] + 1, run_[1] + 1])
-    best = max(range(1, max(2, n - 4)), key=lambda i: sum(motion[i:i + 5]))
-    third = max(2, n // 3)
-    loop = min(((i, j) for i in range(third) for j in range(n - third, n) if j - i >= n // 2),
-               key=lambda ij: diff(small[ij[0]], small[ij[1]]))
-    return {"motion": [round(v, 4) for v in motion], "from_first": [round(v, 4) for v in from_first],
-            "noise": round(noise, 4), "median": round(med, 4),
-            "suggest_in": lead, "suggest_out": trail, "slow": slow, "fastest": [best + 1, best + 5],
-            "loop": {"from": loop[0] + 1, "to": loop[1] + 1, "diff": round(diff(small[loop[0]], small[loop[1]]), 4)},
-            "seam_first_last": round(diff(small[0], small[-1]), 4)}
+            sys.exit(f"unknown field {k}")
+    ch.save()
+    print(f"{ch.dir / 'character.json'}: {ch.data}")
 
 
-# ---------------------------------------------------------------- import
 def cmd_import(a):
-    video = Path(a.video).resolve()
-    if not video.exists():
-        sys.exit(f"no file {video}")
-    d = clip_dir(a.clip)
-    work = d / ".recut"
-    raw, keyed = work / "raw", work / "keyed"
-    raw.mkdir(parents=True, exist_ok=True)
-    fps = probe_fps(video)
-    clear(raw, "f_*.png")
-    print("frames…", flush=True)
-    run(["ffmpeg", "-v", "error", "-i", str(video), str(raw / "f_%03d.png")])
-    n = len([f for f in raw.glob("f_*.png") if not f.name.startswith("._")])
-    bg = None
-    if a.keyed:
-        src = Path(a.keyed)
-        got = sorted(f for f in src.glob("f_*.png") if not f.name.startswith("._"))
-        if len(got) != n:
-            sys.exit(f"{src} has {len(got)} frames, the video {n}")
-        keyed.mkdir(parents=True, exist_ok=True)
-        clear(keyed, "f_*.png")
-        for f in got:
-            shutil.copy2(f, keyed / f.name)
-    elif a.key == "none":
-        keyed.mkdir(parents=True, exist_ok=True)
-        clear(keyed, "f_*.png")
-        for f in sorted(raw.glob("f_*.png")):
-            if not f.name.startswith("._"):
-                shutil.copy2(f, keyed / f.name)
+    ch = Character(a.char, create=True)
+    video = Path(a.video)
+    take = a.take or video.stem
+    if not NAME.match(take):
+        sys.exit(f"a take name is letters, digits, _ . - : {take!r}")
+    old = ch.take(take).get("fixes", []) if take in ch.takes() else []
+    meta = media.import_take(video, ch.take_dir(take), key=a.key, keyed_from=a.keyed, keep_work=a.keep_work, fixes=old)
+    if old:                                            # a take imported again keeps its fixes (done before encoding)
+        meta["fixes"] = old
+        print(f"fixes done: {len(old)}")
+    ch.save_take(take, meta)
+    print("tracking…", flush=True)
+    track.track_take(ch, take)
+    if not ch.data.get("ref"):
+        ch.data["ref"] = take
+        ch.save()
+        print(f"{take} is the reference stance (its first frame); change it with recut.py init {a.char} ref=<take>")
+    al = track.align_take(ch, take)
+    print(f"lined up with {ch.ref()}: scale {al['scale']}, fit {al['fit']}" + ("  ← low: look at the sheet with --marks" if al["fit"] < 0.85 else ""))
+    anim = None if a.no_anim else (a.anim or take)
+    if anim:
+        if (ch.dir / "anims" / f"{anim}.json").exists():
+            print(f"anims/{anim}.json already there — left as is")
+        else:
+            rec = default_anim(take, meta["frames"])
+            if a.phases:
+                apply_pairs(ch, anim, rec, [f"phases={a.phases}"])
+            ch.save_anim(anim, rec)
+        show_anim(ch, anim)
+    d = ch.take_dir(take) / ".recut"
+    rec = ch.anim(anim) if anim else default_anim(take, meta["frames"])
+    print(f"\nsheet: {sheet.make_sheet(ch, rec, 1, meta['frames'], 1 if meta['frames'] <= 96 else 2, d / 'sheet.png', marks=True)}")
+
+
+def cmd_anim(a):
+    ch = char(a)
+    f = ch.dir / "anims" / f"{a.anim}.json"
+    pairs = list(a.pairs)
+    if f.exists():
+        rec = ch.anim(a.anim)
     else:
-        print("removing the background (≈2 min per 3 s of 720p)…", flush=True)
-        bg = key_magenta(video, keyed)
-
-    files = [str(keyed / f"f_{i:03d}.png") for i in range(1, n + 1)]
-    bb = subprocess.run(["magick", *files, "-background", "none", "-flatten", "-alpha", "extract",
-                         "-threshold", "5%", "-format", "%@ %w %h", "info:"],
-                        check=True, capture_output=True, text=True).stdout.split()
-    w, rest = bb[0].split("x", 1)
-    h, x, y = rest.split("+")
-    fw, fh = int(bb[1]), int(bb[2])
-    x, y = max(0, int(x) - PAD), max(0, int(y) - PAD)
-    w, h = min(fw - x, int(w) + 2 * PAD), min(fh - y, int(h) + 2 * PAD)
-    (d / "frames").mkdir(parents=True, exist_ok=True)
-    clear(d / "frames", "f_*.webp")
-    print("frames for the page and the game…", flush=True)
-
-    def webp(i):
-        run(["magick", str(keyed / f"f_{i:03d}.png"), "-crop", f"{w}x{h}+{x}+{y}", "+repage",
-             "-quality", "92", "-define", "webp:alpha-quality=100", "-define", "webp:method=6", str(frame(d, i))])
-    with ThreadPoolExecutor(8) as ex:
-        list(ex.map(webp, range(1, n + 1)))
-
-    print("motion…", flush=True)
-    meta = {"source": os.path.relpath(video, d), "fps": fps, "frames": n, "size": [fw, fh],
-            "crop": {"x": x, "y": y, "w": w, "h": h}, "key": "keyed-dir" if a.keyed else a.key,
-            "background": bg, "analysis": analyse(read_small(keyed, n))}
-    (d / "clip.json").write_text(json.dumps(meta, ensure_ascii=False) + "\n")
-    if (d / "recipe.json").exists():
-        print("recipe.json already there — left as is")
-    else:
-        rec = default_recipe(n)
-        if a.phases:
-            rec["phases"] = parse_phases(a.phases)
-        save_recipe(d, rec)
-    cmd_show(argparse.Namespace(clip=a.clip))
-    print(f"\nsheet: {make_sheet(d, 1, n, 1 if n <= 96 else 2, work / 'sheet.png')}")
+        take = next((p.split("=", 1)[1] for p in pairs if p.startswith("take=")), None)
+        if not take:
+            sys.exit(f"a new animation needs take=<one of: {', '.join(ch.takes())}>")
+        pairs = [p for p in pairs if not p.startswith("take=")]
+        rec = default_anim(take, ch.take(take)["frames"])
+    new = next((p.split("=", 1)[1] for p in pairs if p.startswith("name=")), a.anim)
+    pairs = [p for p in pairs if not p.startswith("name=")]
+    apply_pairs(ch, a.anim, rec, pairs)
+    err, warn = problems(ch, rec)
+    if err:
+        sys.exit("not saved: " + "; ".join(err))
+    if new != a.anim:                                  # rename: the file, the group, every `next` pointing here
+        if (ch.dir / "anims" / f"{new}.json").exists():
+            sys.exit(f"anims/{new}.json exists")
+        g = ch.group_of(a.anim)
+        ch.set_group(a.anim, None)
+        ch.set_group(new, g)
+        if ch.data.get("home") == a.anim:                # the base pose of the tree keeps its place
+            ch.data["home"] = new
+        for other in ch.anims():
+            o = ch.anim(other)
+            hit = o.get("next") == a.anim or any(ln.get("to") == a.anim for ln in o.get("links") or [])
+            if hit:
+                if o.get("next") == a.anim:
+                    o["next"] = new
+                for ln in o.get("links") or []:
+                    if ln.get("to") == a.anim:
+                        ln["to"] = new
+                ch.save_anim(other, o)
+        f.unlink(missing_ok=True)
+    ch.save_anim(new, rec)
+    ch.save()
+    for w in warn:
+        print("warning:", w)
+    show_anim(ch, new)
 
 
 # ---------------------------------------------------------------- show / check / list
-def fmt_sec(s):
-    return f"{s:.2f} s"
-
-
-def ranges(nums):
-    nums, out, i = sorted(nums), [], 0
-    while i < len(nums):
-        j = i
-        while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1:
-            j += 1
-        out.append(str(nums[i]) if i == j else f"{nums[i]}-{nums[j]}")
-        i = j + 1
-    return ",".join(out)
-
-
-def cmd_show(a):
-    d, meta, rec = load(a.clip)
+def show_anim(ch, name):
+    rec = ch.anim(name)
+    meta = ch.take(rec["take"])
     s, an = summary(meta, rec), meta.get("analysis", {})
-    print(f"{d.name}: {meta['frames']} frames, {meta['fps']:g} fps, {fmt_sec(s['source_sec'])} — {meta['source']}")
+    print(f"{name}: take {rec['take']} — {meta['frames']} frames, {meta['fps']:g} fps, {fmt_sec(s['source_sec'])}"
+          + (f", group {ch.group_of(name)}" if ch.group_of(name) else ""))
     print(f"recipe: frames {rec['in']}-{rec['out']}" + (f", dropped {ranges(rec['drop'])}" if rec["drop"] else "")
           + (", holds " + ",".join(f"{k}:{v}" for k, v in rec["hold"].items()) if rec["hold"] else "")
-          + (", loops" if rec["loop"] else ""))
+          + (", backwards" if rec.get("reverse") else "") + (", loops" if rec["loop"] else "")
+          + (f", root {rec['root']}" if rec.get("root", "none") != "none" else "")
+          + (f", then {rec['next']}" if rec.get("next") else ""))
     print("speed: " + " ".join(f"{x:g}:{v:g}" for x, v in rec["speed"]))
     print(f"result: {fmt_sec(s['sec'])} ({s['ticks']} ticks at {DISPLAY_FPS} fps), shown {s['kept'] - len(s['skipped'])} of {s['kept']} frames"
           + (f", skipped {ranges(s['skipped'])}" if s["skipped"] else ""))
@@ -378,277 +190,517 @@ def cmd_show(a):
         if an["slow"]:
             print("  slow: " + ", ".join(f"{x}-{y}" for x, y in an["slow"]))
         print(f"  fastest: {an['fastest'][0]}-{an['fastest'][1]}")
+        if s["repeats"]:
+            print(f"  repeats (a frame drawn twice, 12 fps inside 24): {ranges(s['repeats'])} → drop=repeats")
         print(f"  seam last↔first: {an['seam_first_last']:.3f}; best loop {an['loop']['from']}→{an['loop']['to']} ({an['loop']['diff']:.3f})  (under ~0.02 is invisible)")
+    note = track.travel_note(ch, rec)
+    if note:
+        print(f"  feet: {note}")
+    if rec.get("boxes"):
+        print("boxes (character space: feet at 0,0, y down):")
+        print("\n".join(bx.describe(rec)))
+    if rec.get("links") or rec.get("marks"):
+        print("links (seams: recut.py link <char> <anim>):")
+        print("\n".join(links.describe(ch, rec, with_fit=False)))
 
 
-def problems(d, meta, rec):
-    n, err, warn = meta["frames"], [], []
-    if not (1 <= rec["in"] < rec["out"] <= n):
-        err.append(f"in/out outside 1..{n} or in >= out")
-    for f in rec["drop"]:
-        if not rec["in"] <= f <= rec["out"]:
-            warn.append(f"dropped frame {f} is outside in/out anyway")
-    xs = [x for x, _ in rec["speed"]]
-    if len(xs) < 1 or xs != sorted(xs) or len(set(xs)) != len(xs):
-        err.append("speed points are not in order")
-    if any(not 0.05 <= v <= 20 for _, v in rec["speed"]):
-        err.append("speed outside 0.05..20")
-    last = None
-    for ph in rec["phases"]:
-        if ph["from"] > ph["to"]:
-            err.append(f"phase {ph['name']}: starts after it ends")
-        if last is not None and ph["from"] != last + 1:
-            warn.append(f"phase {ph['name']} does not start right after the previous one ({last} → {ph['from']})")
-        last = ph["to"]
-    if not err:
-        s = summary(meta, rec)
-        if s["skipped"]:
-            warn.append(f"frames {ranges(s['skipped'])} are never shown — speed above ×{DISPLAY_FPS / meta['fps']:g}")
-    missing = [i for i in range(1, n + 1) if not frame(d, i).exists()]
-    if missing:
-        err.append(f"missing frames {ranges(missing)}")
-    return err, warn
+def show_character(ch):
+    print(f"{ch.name} ({ch.dir}) — faces {ch.data['facing']}, reference stance: {ch.ref()}, "
+          f"export {ch.data['export']}")
+    print("takes:")
+    for t in ch.takes():
+        m = ch.take(t)
+        al = m.get("align")
+        print(f"  {t:<28} {m['frames']:>4} frames {m['fps']:g} fps"
+              + (f"  scale {al['scale']:<6} fit {al['fit']}" if al else "  not lined up")
+              + ("" if "track" in m else "  no track"))
+    names = ch.anims()
+    grouped = {}
+    for n in names:
+        grouped.setdefault(ch.group_of(n) or "—", []).append(n)
+    print("animations:")
+    bad = 0
+    for g, ns in grouped.items():
+        print(f"  {g}")
+        for n in ns:
+            rec = ch.anim(n)
+            s = summary(ch.take(rec["take"]), rec)
+            err, warn = problems(ch, rec)
+            bad += bool(err)
+            kinds = ",".join(sorted({b["kind"] for b in rec.get("boxes", [])}))
+            print(f"    {n:<24} {fmt_sec(s['sec']):>7}" + (" ↻" if rec["loop"] else "  ")
+                  + f"  {rec['take']}" + (f" → {rec['next']}" if rec.get("next") else "")
+                  + (f"  root {rec['root']}" if rec.get("root", "none") != "none" else "")
+                  + (f"  boxes {kinds}" if kinds else "")
+                  + ("  ERROR: " + "; ".join(err) if err else "") + ("  (" + "; ".join(warn) + ")" if warn else ""))
+    return bad
+
+
+def cmd_show(a):
+    ch = char(a)
+    if a.anim:
+        show_anim(ch, a.anim)
+    else:
+        show_character(ch)
 
 
 def cmd_check(a):
-    d, meta, rec = load(a.clip)
-    err, warn = problems(d, meta, rec)
-    for e in err:
-        print("ERROR:", e)
-    for w in warn:
-        print("warning:", w)
-    if not err and not warn:
+    ch = char(a)
+    names = [a.anim] if a.anim else ch.anims()
+    bad = 0
+    for n in names:
+        err, warn = problems(ch, ch.anim(n))
+        for e in err:
+            print(f"ERROR {n}: {e}")
+        for w in warn:
+            print(f"warning {n}: {w}")
+        bad += bool(err)
+        if not err and not a.fast:                     # links: does the pose jump where they are taken?
+            rec = ch.anim(n)
+            for i, ln in enumerate(rec.get("links") or [], 1):
+                if ln["to"] not in ch.anims():
+                    continue
+                s = links.suggest(ch, rec, ln["to"], at=ln["at"], spec=ln.get("from"))
+                jumps = [f for f, d in s["per"].items() if d > links.JUMP]
+                if jumps:
+                    best = links.suggest(ch, rec, ln["to"], spec=ln.get("from"))
+                    print(f"warning {n}: link #{i} → {ln['to']} jumps on {ranges(jumps)} (worst {s['fit']:.3f})"
+                          + (f" — at={best['at']} gives {best['fit']:.3f}: recut.py link {a.char} {n} {ln['to']} at={best['at']}"
+                             if best["fit"] < s["fit"] - 0.005 else "")
+                          + f" — or keep only the clean frames: recut.py link {a.char} {n} {ln['to']} at={ln['at']} from=auto")
+    if not a.anim:
+        from recutlib import tree
+        for w in tree.problems(ch):
+            print(f"warning tree: {w}")
+    for t in ch.takes():
+        al = ch.take(t).get("align")
+        if al and al["fit"] < 0.85:
+            print(f"warning take {t}: lines up with the stance poorly (fit {al['fit']}) — recut.py sheet --marks, or align it by hand")
+    if not bad:
         print("ok")
-    sys.exit(1 if err else 0)
-
-
-def cmd_ticks(a):
-    d, meta, rec = load(a.clip)
-    print(json.dumps(ticks(rec, meta["fps"])))
+    sys.exit(1 if bad else 0)
 
 
 def cmd_list(a):
     root = Path(a.root).resolve()
-    for d in find_clips(root):
-        _, meta, rec = load(d)
-        s = summary(meta, rec)
-        print(f"{d.relative_to(root).as_posix():<40} {meta['frames']:>4} frames  {fmt_sec(s['source_sec'])} → {fmt_sec(s['sec'])}")
+    for d in find_characters(root):
+        ch = Character(d)
+        print(f"{d.relative_to(root).as_posix() or '.'}: {ch.name}, {len(ch.takes())} takes")
+        for n in ch.anims():
+            rec = ch.anim(n)
+            s = summary(ch.take(rec["take"]), rec)
+            print(f"  {n:<26} {fmt_sec(s['source_sec'])} → {fmt_sec(s['sec'])}")
 
 
-# ---------------------------------------------------------------- set
-def parse_list(s):
-    out = []
-    for part in s.replace(" ", "").split(","):
-        if "-" in part:
-            x, y = map(int, part.split("-"))
-            out += range(x, y + 1)
-        elif part:
-            out.append(int(part))
-    return out
+def cmd_ticks(a):
+    import json
+    ch = char(a)
+    rec = ch.anim(a.anim)
+    print(json.dumps(ticks(rec, ch.take(rec["take"])["fps"])))
 
 
-def parse_phases(s):
-    out = []
-    for part in s.split(","):
-        name, r = part.rsplit(":", 1)
-        x, y = map(int, r.split("-"))
-        out.append({"name": name.strip(), "from": x, "to": y})
-    return out
-
-
-def cmd_set(a):
-    d, meta, rec = load(a.clip)
-    for kv in a.pairs:
-        k, v = kv.split("=", 1)
-        if k in ("in", "out"):
-            rec[k] = int(v)
-        elif k == "drop":
-            rec["drop"] = sorted(set(rec["drop"]) | set(parse_list(v)))
-        elif k == "undrop":
-            rec["drop"] = sorted(set(rec["drop"]) - set(parse_list(v)))
-        elif k == "drop!":
-            rec["drop"] = sorted(set(parse_list(v)))
-        elif k == "hold":
-            for part in v.split(","):
-                f, t = part.split(":")
-                if int(t):
-                    rec["hold"][str(int(f))] = int(t)
-                else:
-                    rec["hold"].pop(str(int(f)), None)
-        elif k == "speed":
-            rec["speed"] = [[float(x) if "." in x else int(x), float(s)] for x, s in (p.split(":") for p in v.split())]
-        elif k == "phases":
-            rec["phases"] = parse_phases(v)
-        elif k == "loop":
-            rec["loop"] = v.lower() not in ("0", "false", "no", "")
-        else:
-            sys.exit(f"unknown field {k}")
-    err, warn = problems(d, meta, rec)
-    if err:
-        sys.exit("not saved: " + "; ".join(err))
-    save_recipe(d, rec)
-    for w in warn:
-        print("warning:", w)
-    cmd_show(argparse.Namespace(clip=a.clip))
-
-
-# ---------------------------------------------------------------- sheet / preview
-def make_sheet(d, first, last, every, out):
-    d, meta, rec = load(d)
-    out = Path(out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    kept = set(kept_frames(rec))
-    tmp = d / ".recut" / "sheet_tmp"
-    tmp.mkdir(parents=True, exist_ok=True)
-    clear(tmp, "c_*.png")
-    phase_of = {f: ph["name"] for ph in rec["phases"] for f in range(ph["from"], ph["to"] + 1)}
-    motion = meta.get("analysis", {}).get("motion", [])
-    mmax = max(motion[1:] or [1]) or 1
-    font = ["-font", FONT] if FONT else []
-
-    def cell(f):
-        label = f"{f}" + (f" {phase_of[f]}" if f in phase_of else "") + ("" if f in kept else " — cut")
-        bar = int(200 * motion[f - 1] / mmax) if f - 1 < len(motion) else 0
-        run(["magick", str(frame(d, f)), "-resize", "200x200", "-background", "#2a2a30", "-gravity", "center",
-             "-extent", "200x200", *(["-fill", "#00000099", "-draw", "rectangle 0,0 200,200"] if f not in kept else []),
-             "-gravity", "north", "-background", "#17171b", "-splice", "0x22", *font, "-pointsize", "15",
-             "-fill", "#e8e6e3" if f in kept else "#d65a4a", "-annotate", "+0+3", label,
-             "-gravity", "south", "-background", "#17171b", "-splice", "0x8",
-             "-fill", "#f0c674", "-draw", f"rectangle 0,223 {max(1, bar)},229", str(tmp / f"c_{f:03d}.png")])
-    frames_ = list(range(first, last + 1, every))
-    with ThreadPoolExecutor(8) as ex:
-        list(ex.map(cell, frames_))
-    run(["magick", "montage", *(str(tmp / f"c_{f:03d}.png") for f in frames_), "-tile", "12x",
-         "-geometry", "+2+2", *font, "-background", "#111", str(out)])
-    return out
-
-
+# ---------------------------------------------------------------- pictures
 def cmd_sheet(a):
-    d, meta, _ = load(a.clip)
+    ch = char(a)
+    rec = ch.anim(a.anim)
+    meta = ch.take(rec["take"])
     first, last = a.from_ or 1, a.to or meta["frames"]
-    print(make_sheet(d, first, last, a.every, a.o or d / ".recut" / f"sheet_{first}-{last}.png"))
+    dest = a.o or ch.take_dir(rec["take"]) / ".recut" / f"sheet_{a.anim}_{first}-{last}.png"
+    print(sheet.make_sheet(ch, rec, first, last, a.every, dest, marks=a.marks))
 
 
 def cmd_preview(a):
-    d, meta, rec = load(a.clip)
-    t = ticks(rec, meta["fps"])
-    seq = []
-    for _ in range(a.loops):
-        seq += t + ([] if rec["loop"] else [t[-1]] * (DISPLAY_FPS // 2))
-    if a.watch != 1:
-        seq = [f for f in seq for _ in range(round(1 / a.watch))]
-    tmp = d / ".recut" / "preview_seq"
-    tmp.mkdir(parents=True, exist_ok=True)
-    clear(tmp, "s_*")
-    for i, f in enumerate(seq, 1):
-        os.symlink(frame(d, f), tmp / f"s_{i:05d}.webp")
-    out = Path(a.o) if a.o else d / ".recut" / "preview.mp4"
-    c = meta["crop"]
-    run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
-         f"color=c={a.bg}:s={c['w'] + c['w'] % 2}x{c['h'] + c['h'] % 2}:r={DISPLAY_FPS}",
-         "-framerate", str(DISPLAY_FPS), "-i", str(tmp / "s_%05d.webp"),
-         "-filter_complex", "[0:v][1:v]overlay=shortest=1,format=yuv420p", "-c:v", "libx264", "-crf", "18", str(out)])
-    print(f"{out}  ({fmt_sec(summary(meta, rec)['sec'])} × {a.loops}" + (f", slowed ×{a.watch:g}" if a.watch != 1 else "") + ")")
+    ch = char(a)
+    rec = ch.anim(a.anim)
+    print(sheet.make_preview(ch, rec, a.o or ch.take_dir(rec["take"]) / ".recut" / f"preview_{a.anim}.mp4",
+                             a.loops, a.watch, a.bg))
 
 
-# ---------------------------------------------------------------- serve
-def cmd_serve(a):
-    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-    from urllib.parse import urlparse, parse_qs, unquote
+# ---------------------------------------------------------------- track / align / boxes
+def cmd_track(a):
+    ch = char(a)
+    for t in a.takes or ch.takes():
+        track.track_take(ch, t)
+        print(f"{t}: tracked")
+    for t in a.takes or ch.takes():
+        al = track.align_take(ch, t)
+        print(f"{t}: scale {al['scale']}, fit {al['fit']}")
 
+
+def cmd_align(a):
+    ch = char(a)
+    if not a.take:
+        for t in ch.takes():
+            al = track.align_take(ch, t)
+            print(f"{t:<28} scale {al['scale']:<7} origin {al['origin']}  fit {al['fit']}")
+        return
+    kw = {}
+    for kv in a.pairs:
+        k, v = kv.split("=", 1)
+        if k == "scale":
+            kw["scale"] = float(v)
+        elif k == "origin":
+            kw["origin"] = [float(x) for x in v.split(",")]
+        elif k == "frame":
+            kw["frame"] = int(v)
+        else:
+            sys.exit(f"unknown field {k}")
+    al = track.align_take(ch, a.take, **kw)
+    print(f"{a.take}: scale {al['scale']}, origin {al['origin']}, fit {al['fit']}" + ("" if al["auto"] else " (by hand)"))
+
+
+def cmd_boxes(a):
+    ch = char(a)
+    rec = ch.anim(a.anim)
+    args = list(a.args)
+    if args:
+        op = args.pop(0)
+        if op == "auto":
+            hit = next((range_arg(x.split("=", 1)[1], rec) for x in args if x.startswith("hit=")), None)
+            body = "body" in args or not hit or "body=1" in args
+            track.need_track(ch, rec["take"])
+            bx.auto(ch, rec, body=body, hit=hit)
+        elif op == "add":
+            kind, rng, r = args[0], range_arg(args[1], rec), [float(x) for x in args[2].split(",")]
+            rec.setdefault("boxes", []).append({"kind": kind, "from": rng[0], "to": rng[1], "keys": {str(rng[0]): r}})
+        elif op in ("key", "span", "del"):
+            b = bx.pick(rec, args[0])
+            if not b:
+                sys.exit(f"no box {args[0]}")
+            if op == "key":
+                b["keys"][str(int(args[1]))] = [float(x) for x in args[2].split(",")]
+                b["from"], b["to"] = min(b["from"], int(args[1])), max(b["to"], int(args[1]))
+            elif op == "span":
+                b["from"], b["to"] = range_arg(args[1], rec)
+            else:
+                rec["boxes"] = [x for x in rec["boxes"] if x is not b]
+        else:
+            sys.exit(f"unknown: boxes {op}")
+        err, _ = problems(ch, rec)
+        if err:
+            sys.exit("not saved: " + "; ".join(err))
+        ch.save_anim(a.anim, rec)
+    print("\n".join(bx.describe(rec)) or "no boxes")
+
+
+# ---------------------------------------------------------------- export / clean / migrate
+def cmd_export(a):
+    ch = char(a)
+    names = a.anims.split(",") if a.anims else None
+    r = export.export(ch, a.o, names, a.format, a.quality, a.scale, a.height, a.source, a.atlas)
+    print(f"{r['dir']}: {r['anims']} animations, {r['frames']} frames in "
+          + ", ".join(f"{f} {w}×{h}" for f, w, h in r["atlases"])
+          + f" ({r['bytes'] / 1024:.0f} KB, atlas fill {r['fill']:.0%}), scale {r['scale']:.3f}")
+    try:
+        where = Path(r["dir"]).relative_to(Path.cwd()).as_posix()
+        print(f"look: recut.py serve (here), then http://127.0.0.1:9310/files/{where}/index.html")
+    except ValueError:
+        print("look: recut.py serve <a folder above it>, then /files/<path from there>/index.html")
+
+
+def cmd_clean(a):
     root = Path(a.root).resolve()
-    web = HERE / "web"
+    freed = 0
+    for w in root.rglob(".recut"):
+        if any(p in SKIP_DIRS - {".recut"} for p in w.parts):
+            continue
+        for sub in ("raw", "keyed", "preview_seq", "sheet_tmp"):
+            d = w / sub
+            if d.exists():
+                freed += sum(f.stat().st_size for f in d.rglob("*") if f.is_file())
+                shutil.rmtree(d, ignore_errors=True)
+    print(f"freed {freed / 2**20:.0f} MB")
 
-    def clips():
-        return {d.relative_to(root).as_posix(): d for d in find_clips(root)}
 
-    class Handler(SimpleHTTPRequestHandler):
-        def log_message(self, *args):
-            pass
+def cmd_migrate(a):
+    """Recut 1 kept one clip folder per animation (clip.json + recipe.json + frames/; a fork copied
+    the frames). Each original becomes a take, each folder an animation; forks lose their copies."""
+    old = Path(a.old).resolve()
+    ch = Character(a.char, create=True)
+    dirs = [p for p in sorted(old.iterdir()) if (p / "clip.json").exists()]
+    origin = {}
+    for p in dirs:
+        meta = read_json(p / "clip.json")
+        origin[p.name] = Path(meta["forked_from"]).name if meta.get("forked_from") else p.name
+    for p in dirs:                                    # originals first: they become takes
+        if origin[p.name] != p.name:
+            continue
+        dest = ch.take_dir(p.name)
+        if dest.exists():
+            sys.exit(f"{dest} exists")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        rec = read_json(p / "recipe.json") if (p / "recipe.json").exists() else None
+        shutil.move(str(p), str(dest))
+        (dest / "recipe.json").unlink(missing_ok=True)
+        meta = read_json(dest / "clip.json")
+        meta["source"] = Path(str(Path(meta["source"].replace("\\", "/")))).as_posix()
+        meta["source"] = _rebase(meta["source"], old / p.name, dest)
+        write_json(dest / "clip.json", meta, indent=None)
+        ch._takes.pop(p.name, None)
+        if rec is not None:
+            ch.save_anim(p.name, {**default_anim(p.name, meta["frames"]), **rec, "take": p.name})
+        print(f"take {p.name}" + (f" + animation {p.name}" if rec is not None else ""))
+    for p in dirs:                                    # forks: only their recipe stays
+        if origin[p.name] == p.name or not p.exists():
+            continue
+        take = origin[p.name]
+        rec = read_json(p / "recipe.json")
+        ch.save_anim(p.name, {**default_anim(take, ch.take(take)["frames"]), **rec, "take": take})
+        shutil.rmtree(p)
+        print(f"animation {p.name} over take {take}")
+    if not ch.data.get("ref") and ch.takes():
+        ch.data["ref"] = ch.takes()[0]
+    ch.save()
+    for t in ch.takes():
+        track.track_take(ch, t)
+    for t in ch.takes():
+        al = track.align_take(ch, t)
+        print(f"{t}: scale {al['scale']}, fit {al['fit']}")
+    for junk in old.glob("._*"):                      # what macOS leaves on an exFAT drive
+        junk.unlink(missing_ok=True)
+    try:
+        old.rmdir()
+    except OSError:
+        pass
 
-        def send_bytes(self, body, ctype, code=200):
-            self.send_response(code)
-            self.send_header("Content-Type", ctype)
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
 
-        def send_json(self, obj, code=200):
-            self.send_bytes(json.dumps(obj, ensure_ascii=False).encode(), "application/json; charset=utf-8", code)
+def _rebase(source, old_dir, new_dir):
+    """A source path relative to the old folder → relative to the new one."""
+    import os
+    return Path(os.path.relpath((old_dir / source).resolve(), new_dir)).as_posix()
 
-        def do_GET(self):
-            url = urlparse(self.path)
-            path = unquote(url.path)
-            if path in ("/", "/index.html"):
-                return self.send_bytes((web / "index.html").read_bytes(), "text/html; charset=utf-8")
-            if path == "/timing.js":
-                return self.send_bytes((web / "timing.js").read_bytes(), "text/javascript; charset=utf-8")
-            if path == "/api/clips":
-                out = []
-                for cid, d in clips().items():
-                    _, meta, rec = load(d)
-                    out.append({"id": cid, "meta": meta, "recipe": rec, "summary": summary(meta, rec)})
-                return self.send_json({"root": str(root), "clips": out})
-            if path.startswith("/frames/"):           # /frames/<clip id>/f_001.webp
-                cid, _, name = path[len("/frames/"):].rpartition("/")
-                d = clips().get(cid)
-                if d and name.startswith("f_") and name.endswith(".webp") and "/" not in name:
-                    f = d / "frames" / name
-                    if f.exists():
-                        return self.send_bytes(f.read_bytes(), "image/webp")
-            return self.send_error(404)
 
-        def do_POST(self):
-            url = urlparse(self.path)
-            if url.path != "/api/recipe":
-                return self.send_error(404)
-            cid = parse_qs(url.query).get("clip", [""])[0]
-            d = clips().get(cid)
-            if not d:
-                return self.send_json({"error": "no such clip"}, 404)
-            rec = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-            _, meta, _ = load(d)
-            err, warn = problems(d, meta, rec)
-            if err:
-                return self.send_json({"error": "; ".join(err)}, 400)
-            save_recipe(d, rec)
-            return self.send_json({"ok": True, "file": (d / "recipe.json").relative_to(root).as_posix(),
-                                   "summary": summary(meta, rec), "warnings": warn})
+def cmd_fix(a):
+    """Fixes on a take's frames: islands=A-B[:keep] erases what isn't joined to the character,
+    erase=A-B:x,y,w,h clears a rectangle, grey=A-B:x,y,w,h[:hue-hue] turns a hue grey,
+    neutral=A-B:x,y,w,h[:keep][:soft] tones colour down (source pixels); unfix=N[,M] takes fixes off.
+    The take is imported again with all its fixes, done on the lossless keyed frames before they are
+    encoded once — fixes never pile up compression. No fixes given: list them."""
+    ch = char(a)
+    meta = ch.take(a.take)
+    fixes = list(meta.get("fixes", []))
+    for kv in a.pairs:
+        k, v = kv.split("=", 1)
+        if k == "unfix":
+            gone = {int(x) for x in v.split(",")}
+            fixes = [fx for i, fx in enumerate(fixes, 1) if i not in gone]
+            continue
+        if k == "grade":                               # grade=A-B[:ref frame]
+            rng, _, ref = v.partition(":")
+            f0, f1 = parse_range(rng)
+            fixes.append({"type": "grade", "from": f0, "to": f1, "ref": int(ref or f0)})
+            continue
+        if k == "islands":
+            rng, _, keep = v.partition(":")
+            f0, f1 = parse_range(rng)
+            fx = {"type": "islands", "from": f0, "to": f1, "keep": float(keep or 0.15)}
+        elif k in ("erase", "grey", "neutral"):
+            rng, rect, *more = v.split(":")
+            f0, f1 = parse_range(rng)
+            fx = {"type": k, "from": f0, "to": f1, "rect": [float(x) for x in rect.split(",")]}
+            if k == "grey" and more:                   # a hue range in degrees: 40-120 (olive), 280-15 (pink)
+                fx["hue"] = [float(x) for x in more[0].split("-")]
+            if k == "neutral":                         # neutral=A-B:x,y,w,h[:keep %][:soft — see-through only]
+                fx["keep"] = float(more[0]) if more and more[0] else 25
+                fx["soft"] = len(more) > 1 and more[1] == "soft"
+        else:
+            sys.exit(f"unknown fix {k}: islands, erase, grey, neutral or unfix")
+        fixes.append(fx)
+    if a.pairs:
+        meta["fixes"] = fixes
+        ch.save_take(a.take, meta)
+        video = (ch.take_dir(a.take) / meta["source"]).resolve()
+        print(f"importing {a.take} again with {len(fixes)} fixes…", flush=True)
+        cmd_import(argparse.Namespace(video=str(video), char=a.char, take=a.take, anim=None, no_anim=True, phases=None,
+                                      key=meta.get("key") if meta.get("key") in media.SCREENS else "auto",
+                                      keyed=None, keep_work=False))
+    for i, fx in enumerate(fixes, 1):
+        print(f"  #{i} {fx['type']} frames {fx['from']}-{fx['to']}"
+              + (f" rect {fx['rect']}" if "rect" in fx else "") + (f" keep {fx['keep']}" if "keep" in fx else "")
+              + (" see-through only" if fx.get("soft") else "") + (f" hue {fx['hue']}" if "hue" in fx else ""))
+    if not fixes:
+        print("no fixes")
 
-    srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
-    print(f"Recut: http://127.0.0.1:{a.port}/  (clips under {root})", flush=True)
-    srv.serve_forever()
+
+def cmd_loops(a):
+    """The cleanest cycles of a length inside a take: for a walk (two steps), a breath, a pose to hold."""
+    from recutlib.loops import best_loops
+    ch = char(a)
+    lo, hi = parse_range(a.length)
+    first, last = parse_range(a.within) if a.within else (1, None)
+    for d, x, y in best_loops(ch, a.take, lo, hi, first, last):
+        print(f"  in={x} out={y - 1} loop=1   ({y - x} frames, {(y - x) / ch.take(a.take)['fps']:.2f} s; seam {d:.3f}"
+              + (" — invisible)" if d < 0.02 else ")"))
+
+
+def cmd_link(a):
+    """Links (recutlib/links.py): with no target, list them with their seams; with one, add or change
+    the link to it (at/from "auto": found from the poses), or delete it."""
+    import json
+    ch = char(a)
+    rec = ch.anim(a.anim)
+    rec.setdefault("links", [])
+    if not a.to:
+        if a.json:
+            res = [{**ln, **{k: v for k, v in links.suggest(ch, rec, ln["to"], at=ln["at"], spec=ln.get("from")).items()
+                              if k in ("fit", "mean", "per")}} for ln in rec["links"] if ln["to"] in ch.anims()]
+            print(json.dumps({"anim": a.anim, "next": rec.get("next"), "links": res, "marks": rec.get("marks") or {},
+                              "tol": links.TOL}, ensure_ascii=False))
+        else:
+            print("\n".join(links.describe(ch, rec)) or f"no links: recut.py link {a.char} {a.anim} <to> [at=auto] [from=auto]")
+        return
+    kv = dict(p.split("=", 1) for p in a.pairs if "=" in p)
+    flags = [p for p in a.pairs if "=" not in p]
+    unknown = set(kv) - {"at", "from", "label", "tol"} | set(flags) - {"del"}
+    if unknown:
+        sys.exit(f"unknown: {', '.join(sorted(unknown))} — at=auto|N from=auto|end|any|phase:<name>|A-B,C-D label=… tol=0.06, or del")
+    if a.to not in ch.anims():
+        sys.exit(f"no animation {a.to}: {', '.join(ch.anims())}")
+    same = [ln for ln in rec["links"] if ln["to"] == a.to and ("label" not in kv or ln.get("label") == kv["label"])]
+    if len(same) > 1:
+        sys.exit(f"{len(same)} links to {a.to}: say which with label=…")
+    old = same[0] if same else None
+    if "del" in flags:
+        if not old:
+            sys.exit(f"no link to {a.to}")
+        rec["links"].remove(old)
+        ch.save_anim(a.anim, rec)
+        print(f"deleted the link {a.anim} → {a.to}")
+        return
+    at = kv.get("at", str(old["at"]) if old else "auto")
+    spec = kv.get("from", (old.get("from") or "any") if old else "auto")
+    s = links.suggest(ch, rec, a.to, at=None if at == "auto" else int(at), spec=None if spec == "any" else spec,
+                      tol=float(kv.get("tol", links.TOL)))
+    ln = {"to": a.to, "at": s["at"]}
+    if s["from"]:
+        ln["from"] = s["from"]
+    label = kv.get("label", old.get("label") if old else None)
+    if label:
+        ln["label"] = label
+    if old:
+        rec["links"][rec["links"].index(old)] = ln
+    else:
+        rec["links"].append(ln)
+    err, warn = problems(ch, rec)
+    if err:
+        sys.exit("not saved: " + "; ".join(err))
+    if not a.dry:
+        ch.save_anim(a.anim, rec)
+    if a.json:
+        print(json.dumps({**ln, "fit": s["fit"], "mean": s["mean"], "per": s["per"], "alternatives": s["alternatives"],
+                          "note": s["note"], "saved": not a.dry}, ensure_ascii=False))
+        return
+    n = len(s["per"])
+    print(f"{a.anim} → {a.to}: at {s['at']}, from {s['from'] or 'any frame'} ({n} frame{'s' if n != 1 else ''}), "
+          f"worst {s['fit']:.3f} ({links.level(s['fit'])}), mean {s['mean']:.3f}"
+          + ("" if s["fit"] <= links.JUMP else f"  ← over {links.JUMP}: the pose jumps"))
+    if s["note"]:
+        print("  " + s["note"])
+    alts = [x for x in s["alternatives"] if x[1] != s["at"]][:3]
+    if alts:
+        print("  other entry frames: " + ", ".join(f"at={g} ({d:.3f})" for d, g in alts))
+    for w in warn:
+        print("warning:", w)
+    print("not saved (--dry)" if a.dry else f"saved anims/{a.anim}.json")
+
+
+def cmd_tree(a):
+    """The animation tree (recutlib/tree.py): the base pose, what starts from it, how each action goes
+    on and comes back. home=<anim> sets the base pose; add <anim> [label=…] [back=0] starts one from it;
+    cut <anim> stops that."""
+    import json
+    from recutlib import tree
+    ch = char(a)
+    args = list(a.args)
+    kv = dict(x.split("=", 1) for x in args if "=" in x)
+    words = [x for x in args if "=" not in x]
+    if "home" in kv:
+        tree.set_home(ch, kv.pop("home"))
+        print(f"base pose: {ch.data['home']}")
+    if words:
+        op, *rest = words
+        if op not in ("add", "cut") or len(rest) != 1:
+            sys.exit("tree <char> [home=<anim>] [add <anim> [label=…] [back=0] | cut <anim>] [--json]")
+        said = tree.add(ch, rest[0], label=kv.get("label"), back=truthy(kv.get("back", "1"))) if op == "add" else tree.cut(ch, rest[0])
+        print("\n".join(said))
+    if a.json:
+        print(json.dumps({**tree.build(ch), "warnings": tree.problems(ch)}, ensure_ascii=False))
+    else:
+        print("\n".join(tree.describe(ch)))
+
+
+def cmd_screen(a):
+    """Before generating: which screen colour this character's palette leaves alone."""
+    for path in a.pictures:
+        r = media.screen_report(path)
+        print(f"{path}: {r['pixels']} character pixels" + (f", on a {r['background']} background" if r["background"] else ""))
+        rank = sorted(r["screens"].items(), key=lambda kv: (kv[1]["see_through"] * 20 + kv[1]["tinted"]))
+        for name, v in rank:
+            note = "  (its own background: pockets of it count — a picture on another colour tells better)" if name == r["background"] else ""
+            print(f"  {name:<8} see-through {100 * v['see_through']:6.2f}%   near it {100 * v['tinted']:6.2f}%{note}")
+        print(f"  → {rank[0][0]}")
+
+
+def cmd_serve(a):
+    from recutlib.serve import serve
+    serve(a.root, a.port)
 
 
 # ---------------------------------------------------------------- main
 def main():
+    for stream in (sys.stdout, sys.stderr):                # a Windows pipe defaults to the ANSI code page
+        stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(prog="recut.py", description=__doc__.split("\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("import", help="video → clip folder: frames, background removed, motion analysis")
-    s.add_argument("video"); s.add_argument("clip")
+
+    def p(name, fn, help_, *args):
+        s = sub.add_parser(name, help=help_)
+        for x in args:
+            s.add_argument(x) if not x.endswith("?") else s.add_argument(x[:-1], nargs="?")
+        s.set_defaults(fn=fn)
+        return s
+
+    s = p("init", cmd_init, "create or set up a character", "char"); s.add_argument("pairs", nargs="*")
+    s = p("import", cmd_import, "video → a take (+ an animation over it)", "video", "char")
+    s.add_argument("--take"); s.add_argument("--anim"); s.add_argument("--no-anim", action="store_true")
     s.add_argument("--phases", help='"name:from-to,name:from-to"')
-    s.add_argument("--key", choices=["magenta", "none"], default="magenta", help="background removal")
-    s.add_argument("--keyed", help="take ready keyed frames (f_NNN.png) instead of keying")
-    s.set_defaults(fn=cmd_import)
-    for name, fn, h in (("show", cmd_show, "summary"), ("check", cmd_check, "problems; exit 1 on errors"),
-                        ("ticks", cmd_ticks, "source frame per display tick")):
-        s = sub.add_parser(name, help=h); s.add_argument("clip"); s.set_defaults(fn=fn)
-    s = sub.add_parser("list", help="clips under a folder"); s.add_argument("root", nargs="?", default=".")
-    s.set_defaults(fn=cmd_list)
-    s = sub.add_parser("set", help="edit the recipe"); s.add_argument("clip"); s.add_argument("pairs", nargs="+")
-    s.set_defaults(fn=cmd_set)
-    s = sub.add_parser("sheet", help="contact sheet with frame numbers, phases and motion")
-    s.add_argument("clip"); s.add_argument("--from", dest="from_", type=int); s.add_argument("--to", type=int)
-    s.add_argument("--every", type=int, default=1); s.add_argument("-o"); s.set_defaults(fn=cmd_sheet)
-    s = sub.add_parser("preview", help="mp4 of the recipe at 60 fps")
-    s.add_argument("clip"); s.add_argument("-o"); s.add_argument("--loops", type=int, default=3)
-    s.add_argument("--watch", type=float, default=1, help="0.5 = half speed"); s.add_argument("--bg", default="0x2a2a30")
-    s.set_defaults(fn=cmd_preview)
-    s = sub.add_parser("serve", help="the page for editing by hand")
-    s.add_argument("root", nargs="?", default="."); s.add_argument("--port", type=int, default=9310)
-    s.set_defaults(fn=cmd_serve)
+    s.add_argument("--key", choices=["auto", "magenta", "green", "blue", "none"], default="auto",
+                   help="the screen colour (auto: by the corners), or none to keep the background")
+    s.add_argument("--keyed", help="ready keyed frames (f_NNN.png) instead of keying")
+    s.add_argument("--keep-work", action="store_true", help="keep the raw and keyed PNGs in .recut/")
+    s = p("anim", cmd_anim, "create or edit an animation", "char", "anim"); s.add_argument("pairs", nargs="*")
+    p("show", cmd_show, "the character, or one animation", "char", "anim?")
+    s = p("check", cmd_check, "problems; exit 1 on errors", "char", "anim?")
+    s.add_argument("--fast", action="store_true", help="skip the link seams (they read the frames)")
+    s = p("tree", cmd_tree, "the animation tree: the base pose and what starts from it", "char")
+    s.add_argument("args", nargs="*"); s.add_argument("--json", action="store_true")
+    s = p("link", cmd_link, "links between animations: where the pose lets you go, and the frame to enter", "char", "anim", "to?")
+    s.add_argument("pairs", nargs="*"); s.add_argument("--json", action="store_true"); s.add_argument("--dry", action="store_true")
+    p("ticks", cmd_ticks, "source frame per display tick", "char", "anim")
+    p("list", cmd_list, "characters under a folder", "root?").set_defaults(root=".")
+    s = p("sheet", cmd_sheet, "contact sheet", "char", "anim")
+    s.add_argument("--from", dest="from_", type=int); s.add_argument("--to", type=int)
+    s.add_argument("--every", type=int, default=1); s.add_argument("--marks", action="store_true"); s.add_argument("-o")
+    s = p("preview", cmd_preview, "mp4 at 60 fps", "char", "anim")
+    s.add_argument("-o"); s.add_argument("--loops", type=int, default=3)
+    s.add_argument("--watch", type=float, default=1); s.add_argument("--bg", default="0x2a2a30")
+    s = p("track", cmd_track, "silhouette and feet per frame", "char"); s.add_argument("takes", nargs="*")
+    s = p("align", cmd_align, "line takes up with the reference stance", "char", "take?"); s.add_argument("pairs", nargs="*")
+    s = p("boxes", cmd_boxes, "hit and body boxes", "char", "anim"); s.add_argument("args", nargs="*")
+    s = p("export", cmd_export, "atlases + JSON for a game", "char")
+    s.add_argument("-o"); s.add_argument("--anims"); s.add_argument("--format", choices=["webp", "png"])
+    s.add_argument("--quality"); s.add_argument("--scale", type=float); s.add_argument("--height", type=int)
+    s.add_argument("--from", dest="source", choices=["frames", "video"], default="frames")
+    s.add_argument("--atlas", type=int)
+    p("clean", cmd_clean, "delete work files", "root?").set_defaults(root=".")
+    s = p("screen", cmd_screen, "which screen colour suits a character"); s.add_argument("pictures", nargs="+")
+    s = p("loops", cmd_loops, "the cleanest cycles of a length inside a take", "char", "take", "length")
+    s.add_argument("--within", help="A-B: look only inside these frames")
+    s = p("fix", cmd_fix, "fixes on a take's frames: stray pieces, a rectangle", "char", "take"); s.add_argument("pairs", nargs="*")
+    p("migrate", cmd_migrate, "Recut 1 clip folders → a character", "old", "char")
+    s = p("serve", cmd_serve, "the page", "root?"); s.add_argument("--port", type=int, default=9310)
+    s.set_defaults(root=".")
     a = ap.parse_args()
     a.fn(a)
 
