@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recut</title>
+<style>
+  :root {
+    --bg: #17171b; --panel: #202026; --line: #34343d; --text: #e8e6e3; --dim: #9a98a0;
+    --accent: #e0a24a; --curve: #f0c674; --limit: #d65a4a; --ok: #6fbf73;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 -apple-system, "SF Pro Text", "Segoe UI", "Helvetica Neue", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 9px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 15px; margin: 0 6px 0 0; font-weight: 700; letter-spacing: .02em; }
+  select, button, input[type=number] { font: inherit; color: var(--text); background: #2c2c34; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+  button { cursor: pointer; }
+  button:hover:not(:disabled) { border-color: #5a5a66; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); color: #1b1408; border-color: var(--accent); font-weight: 600; }
+  label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+  input[type=number] { width: 64px; padding: 4px 6px; }
+  .grow { flex: 1; }
+  #status { color: var(--dim); font-size: 13px; }
+  #status.ok { color: var(--ok); } #status.bad { color: var(--limit); }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 310px; }
+  #left { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  #stageWrap { position: relative; flex: 1; min-height: 150px; }
+  #stage { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #hud { position: absolute; left: 12px; top: 10px; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 2px #000; font-size: 15px; pointer-events: none; }
+  #hud .phase { color: var(--curve); } #hud .bad { color: #ff8a7a; }
+  #curveWrap { position: relative; height: clamp(240px, 40vh, 340px); flex: none; border-top: 1px solid var(--line); background: var(--panel); }
+  #curve { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #tip { position: absolute; pointer-events: none; background: #000c; padding: 3px 7px; border-radius: 4px; font-size: 12px; display: none; white-space: nowrap; }
+  aside { border-left: 1px solid var(--line); background: var(--panel); padding: 12px 16px; overflow: auto; }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 16px 0 7px; font-weight: 600; }
+  aside h2:first-child { margin-top: 0; }
+  .big { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td { padding: 3px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td:last-child { text-align: right; }
+  .warn { color: var(--limit); } .dim { color: var(--dim); font-size: 13px; }
+  .help { color: var(--dim); font-size: 13px; } .help p { margin: 6px 0; } .help b { color: var(--text); font-weight: 600; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; align-items: center; }
+  .row button { padding: 4px 9px; }
+  kbd { font: 11px ui-monospace, monospace; background: #33333c; border: 1px solid #4a4a55; border-radius: 3px; padding: 0 4px; color: var(--dim); }
+  .sugg { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  @media (max-width: 760px) { body { height: auto; } main { grid-template-columns: 1fr; } #stageWrap { height: 50vh; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Recut</h1>
+  <select id="clipSel"></select>
+  <button id="playBtn" title="Space">▶ Play</button>
+  <label>watch <select id="watch"><option value="1">game speed</option><option value="0.5">½ speed</option><option value="0.25">¼ speed</option></select></label>
+  <label>pause between plays <input type="number" id="pause" value="0.5" min="0" max="3" step="0.1"> s</label>
+  <label>background <select id="bgSel"><option value="#2a2a30">dark</option><option value="#8a8a90">grey</option><option value="#e6e6e6">light</option></select></label>
+  <span class="grow"></span>
+  <span id="status"></span>
+  <button class="primary" id="saveBtn" title="⌘S / Ctrl+S">Save</button>
+</header>
+<main>
+  <div id="left">
+    <div id="stageWrap"><canvas id="stage"></canvas><div id="hud"></div></div>
+    <div id="curveWrap"><canvas id="curve"></canvas><div id="tip"></div></div>
+  </div>
+  <aside>
+    <h2>Length</h2>
+    <div class="big" id="total">—</div>
+    <div class="dim" id="totalSub"></div>
+    <table id="phaseTbl" style="margin-top:6px"></table>
+
+    <h2>Frame <span id="curF"></span></h2>
+    <div class="row">
+      <button id="bIn">Start here <kbd>I</kbd></button>
+      <button id="bOut">End here <kbd>O</kbd></button>
+    </div>
+    <div class="row">
+      <button id="bDrop">Cut frame <kbd>X</kbd></button>
+      <span class="dim">hold</span>
+      <button id="bHoldMinus" title="Shift+H">−</button><span id="holdVal" class="dim">0</span><button id="bHoldPlus">+ <kbd>H</kbd></button>
+      <span class="dim">ticks</span>
+    </div>
+    <div class="row"><label><input type="checkbox" id="loopRec"> loops (idle, walk)</label></div>
+
+    <h2>Hints from the motion</h2>
+    <div id="sugg"></div>
+
+    <h2>Curve point</h2>
+    <div id="ptNone" class="dim">Click a point on the curve.</div>
+    <div id="ptEdit" style="display:none">
+      <div class="row"><label>frame <input type="number" id="ptX" step="0.5"></label><label>speed × <input type="number" id="ptY" step="0.05" min="0.2" max="6"></label></div>
+      <div class="row"><button id="ptDel">Delete point</button></div>
+    </div>
+
+    <h2>Speed presets</h2>
+    <div class="row">
+      <button data-preset="clip">As shot</button>
+      <button data-preset="fast">Fast, strike as shot</button>
+      <button data-preset="saved">Saved recipe</button>
+    </div>
+
+    <h2>How it works</h2>
+    <div class="help">
+      <p>Below: the <b>speed curve</b> (×1 = as the generator shot it) and the <b>frame strip</b>. Grey bars behind the curve are how much moves in each frame: where they are low, nothing happens.</p>
+      <p><b>Drag a point</b> to change the speed there. <b>Double-click</b> to add a point or delete one.</p>
+      <p>Click the strip to stand on a frame, then use the buttons on the right: start, end, cut, hold.</p>
+      <p>Above the red line the screen (60 fps) can't show every frame — those frames turn red on the strip.</p>
+      <p><kbd>Space</kbd> play · <kbd>←</kbd> <kbd>→</kbd> frame · <kbd>⌘S</kbd> save</p>
+    </div>
+  </aside>
+</main>
+<script type="module">
+import { DISPLAY_FPS, spline, keptFrames, ticks as recipeTicks } from './timing.js';
+
+const YMIN = 0.2, YMAX = 6, RED = '#d65a4a';
+const $ = id => document.getElementById(id);
+const stage = $('stage'), sctx = stage.getContext('2d');
+const curve = $('curve'), cctx = curve.getContext('2d');
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+const fmtS = s => s.toFixed(2) + ' s';
+const clone = o => JSON.parse(JSON.stringify(o));
+
+let clips = [], clip = null, imgs = [], N = 0, clipFps = 24, rec = null, saved = null;
+let ticks = [], shown = new Set(), speedAt = () => 1;
+let tickIdx = 0, peek = 0, playing = false, acc = 0, lastT = 0, pauseLeft = 0;
+let selected = -1, dragging = -1, hover = -1;
+
+const kept = () => keptFrames(rec);
+function simulate() {
+  speedAt = spline(rec.speed);
+  ticks = recipeTicks(rec, clipFps);
+  shown = new Set(ticks);
+  if (tickIdx >= ticks.length) tickIdx = ticks.length - 1;
+  updateStats();
+}
+
+function updateStats() {
+  const k = kept(), skipped = k.filter(f => !shown.has(f));
+  $('total').textContent = fmtS(ticks.length / DISPLAY_FPS);
+  $('totalSub').innerHTML = `source ${fmtS(N / clipFps)} · frames ${rec.in}–${rec.out}` + (rec.drop.length ? `, ${rec.drop.length} cut` : '') +
+    ` · shown ${k.length - skipped.length} of ${k.length}` + (skipped.length ? ` · <span class="warn">${skipped.length} skipped</span>` : '');
+  $('phaseTbl').innerHTML = (rec.phases || []).map(ph => {
+    const t = ticks.filter(f => f >= ph.from && f <= ph.to).length;
+    const sk = k.filter(f => f >= ph.from && f <= ph.to && !shown.has(f)).length;
+    return `<tr><td>${ph.name} <span class="dim">${ph.from}–${ph.to}</span>${sk ? ` <span class="warn">−${sk}</span>` : ''}</td>` +
+      `<td>${fmtS(t / DISPLAY_FPS)} <span class="dim">was ${fmtS((ph.to - ph.from + 1) / clipFps)}</span></td></tr>`;
+  }).join('') || '<tr><td class="dim">no phases yet (the agent marks them)</td><td></td></tr>';
+}
+
+// ---------- stage ----------
+function fitCanvas(c) {
+  const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  return dpr;
+}
+const curFrame = () => peek || ticks[tickIdx] || rec.in;
+function state(f) {
+  if (f < rec.in || f > rec.out) return 'out';
+  if (rec.drop.includes(f)) return 'drop';
+  return shown.has(f) ? 'ok' : 'skip';
+}
+function drawStage() {
+  fitCanvas(stage);
+  const W = stage.width, H = stage.height, f = curFrame(), img = imgs[f - 1], st = state(f);
+  sctx.fillStyle = $('bgSel').value; sctx.fillRect(0, 0, W, H);
+  if (img && img.naturalWidth) {
+    const s = Math.min(W / img.naturalWidth, H / img.naturalHeight) * 0.96, w = img.naturalWidth * s, h = img.naturalHeight * s;
+    sctx.globalAlpha = st === 'ok' || st === 'skip' ? 1 : 0.45;
+    sctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); sctx.globalAlpha = 1;
+  }
+  const ph = (rec.phases || []).find(p => f >= p.from && f <= p.to);
+  const note = st === 'drop' ? ' · <span class="bad">cut</span>' : st === 'out' ? ' · <span class="bad">outside start/end</span>' : st === 'skip' ? ' · <span class="bad">never shown</span>' : '';
+  $('hud').innerHTML = `frame ${f} / ${N}${ph ? ` · <span class="phase">${ph.name}</span>` : ''} · ×${speedAt(f).toFixed(2)}${note}<br>` +
+    `<span style="opacity:.7">${(tickIdx / DISPLAY_FPS).toFixed(2)} s of ${(ticks.length / DISPLAY_FPS).toFixed(2)} s</span>`;
+  $('curF').textContent = f;
+  $('bDrop').innerHTML = (rec.drop.includes(f) ? 'Bring back' : 'Cut frame') + ' <kbd>X</kbd>';
+  $('holdVal').textContent = rec.hold[f] || 0;
+}
+
+// ---------- curve and strip ----------
+const M = { l: 46, r: 14, t: 24, b: 66 };
+let g = {};
+function layout() { const dpr = fitCanvas(curve), W = curve.width / dpr, H = curve.height / dpr; g = { dpr, W, H, x0: M.l, x1: W - M.r, y0: M.t, y1: H - M.b, s0: H - M.b + 8, s1: H - 22 }; }
+const cw = () => (g.x1 - g.x0) / N;
+const fx = x => g.x0 + (x - 0.5) * cw();
+const ifx = px => (px - g.x0) / cw() + 0.5;
+const fy = s => g.y1 - (Math.log(s) - Math.log(YMIN)) / (Math.log(YMAX) - Math.log(YMIN)) * (g.y1 - g.y0);
+const ify = py => Math.exp(Math.log(YMIN) + (g.y1 - py) / (g.y1 - g.y0) * (Math.log(YMAX) - Math.log(YMIN)));
+
+function drawCurve() {
+  layout();
+  const c = cctx, { x0, x1, y0, y1, s0, s1, W, H } = g, w = cw();
+  c.setTransform(g.dpr, 0, 0, g.dpr, 0, 0); c.clearRect(0, 0, W, H);
+  c.font = '12px -apple-system, "Segoe UI", sans-serif';
+  (rec.phases || []).forEach((ph, i) => {
+    const a = x0 + (ph.from - 1) * w, b = x0 + ph.to * w;
+    c.fillStyle = i % 2 ? '#26262d' : '#2c2c35'; c.fillRect(a, y0, b - a, y1 - y0);
+    c.fillStyle = '#9a98a0'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(ph.name, (a + b) / 2, y0 - 8);
+  });
+  const mo = clip.meta.analysis?.motion || [], mmax = Math.max(...mo.slice(1), 1e-6);
+  c.fillStyle = 'rgba(200,200,215,0.13)';
+  for (let f = 2; f <= N; f++) { const h = (mo[f - 1] / mmax) * (y1 - y0) * 0.9; c.fillRect(x0 + (f - 1) * w + 1, y1 - h, Math.max(1, w - 2), h); }
+  c.fillStyle = 'rgba(10,10,12,0.6)';
+  c.fillRect(x0, y0, (rec.in - 1) * w, y1 - y0); c.fillRect(x0 + rec.out * w, y0, x1 - (x0 + rec.out * w), y1 - y0);
+  const limit = DISPLAY_FPS / clipFps;
+  c.fillStyle = 'rgba(214,90,74,0.10)'; c.fillRect(x0, y0, x1 - x0, fy(limit) - y0);
+  c.textAlign = 'right'; c.textBaseline = 'middle';
+  for (const s of [0.25, 0.5, 1, 1.5, 2, limit, 4, 6]) {
+    const y = fy(s), main = s === 1 || s === limit;
+    c.strokeStyle = s === limit ? RED : s === 1 ? '#6a6a75' : '#3a3a44'; c.setLineDash(main ? [] : [3, 4]); c.lineWidth = 1;
+    c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke();
+    c.fillStyle = s === limit ? RED : '#9a98a0'; c.fillText('×' + +s.toFixed(2), x0 - 6, y);
+  }
+  c.setLineDash([]);
+  c.textAlign = 'left'; c.fillStyle = RED; c.textBaseline = 'bottom'; c.fillText('above: frames get skipped', x0 + 6, fy(limit) - 3);
+  c.strokeStyle = '#f0c674'; c.lineWidth = 2.5; c.beginPath();
+  const pa = x0 + (rec.in - 1) * w, pb = x0 + rec.out * w;
+  for (let px = pa; px <= pb; px += 2) { const y = fy(Math.min(YMAX, Math.max(YMIN, speedAt(ifx(px))))); px === pa ? c.moveTo(px, y) : c.lineTo(px, y); }
+  c.stroke();
+  const cf = curFrame();
+  for (let f = 1; f <= N; f++) {
+    const st = state(f), a = x0 + (f - 1) * w;
+    c.fillStyle = st === 'ok' ? '#6a6a78' : st === 'skip' ? RED : st === 'drop' ? '#3a2422' : '#2a2a30';
+    c.fillRect(a + 0.5, s0, Math.max(1, w - 1), s1 - s0);
+    if (st === 'drop') { c.strokeStyle = RED; c.lineWidth = 1; c.beginPath(); c.moveTo(a + 1, s0 + 1); c.lineTo(a + w - 1, s1 - 1); c.stroke(); }
+    if (rec.hold[f]) { c.fillStyle = '#f0c674'; c.fillRect(a + 0.5, s0 - 4, Math.max(1, w - 1), 3); }
+  }
+  c.fillStyle = '#9a98a0'; c.textBaseline = 'top'; c.textAlign = 'center';
+  const every = w > 18 ? 1 : w > 9 ? 2 : w > 5 ? 6 : 12;
+  for (let f = 1; f <= N; f++) if (f === 1 || f % every === 0 || f === N) c.fillText(f, fx(f), s1 + 4);
+  c.fillStyle = '#e0a24a';
+  c.fillRect(x0 + (rec.in - 1) * w - 1, s0 - 6, 3, s1 - s0 + 12); c.fillRect(x0 + rec.out * w - 2, s0 - 6, 3, s1 - s0 + 12);
+  c.strokeStyle = '#fff'; c.globalAlpha = .7; c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(fx(cf), y0); c.lineTo(fx(cf), s1); c.stroke(); c.globalAlpha = 1;
+  rec.speed.forEach((p, i) => {
+    c.beginPath(); c.arc(fx(p[0]), fy(p[1]), i === hover || i === dragging ? 8 : 6, 0, Math.PI * 2);
+    c.fillStyle = i === selected ? '#e0a24a' : '#17171b'; c.fill(); c.strokeStyle = '#f0c674'; c.lineWidth = 2; c.stroke();
+  });
+}
+
+// ---------- pointer ----------
+function local(e) { const r = curve.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function hitPoint(x, y) { for (let i = rec.speed.length - 1; i >= 0; i--) if (Math.hypot(fx(rec.speed[i][0]) - x, fy(rec.speed[i][1]) - y) < 11) return i; return -1; }
+function tip(x, y, t) { const el = $('tip'); if (!t) { el.style.display = 'none'; return; } el.textContent = t; el.style.display = 'block'; el.style.left = Math.min(x + 12, g.W - 170) + 'px'; el.style.top = (y - 28) + 'px'; }
+const frameAt = x => Math.min(N, Math.max(1, Math.floor((x - g.x0) / cw()) + 1));
+const capture = e => { try { curve.setPointerCapture(e.pointerId); } catch {} };
+let scrubbing = false;
+curve.addEventListener('pointerdown', e => {
+  const [x, y] = local(e);
+  if (y > g.y1) { scrubbing = true; capture(e); goFrame(frameAt(x)); return; }
+  const i = hitPoint(x, y);
+  if (i >= 0) { dragging = i; selected = i; capture(e); showPoint(); drawCurve(); }
+});
+curve.addEventListener('pointermove', e => {
+  const [x, y] = local(e);
+  if (scrubbing) { goFrame(frameAt(x)); return; }
+  if (dragging >= 0) {
+    const p = rec.speed[dragging], last = rec.speed.length - 1;
+    if (dragging > 0 && dragging < last) p[0] = Math.min(rec.speed[dragging + 1][0] - 0.5, Math.max(rec.speed[dragging - 1][0] + 0.5, Math.round(ifx(x) * 2) / 2));
+    let s = Math.min(YMAX, Math.max(YMIN, ify(y)));
+    const lim = DISPLAY_FPS / clipFps;
+    if (Math.abs(s - 1) < 0.04) s = 1; if (Math.abs(s - lim) < 0.06) s = lim;
+    p[1] = Math.round(s * 100) / 100;
+    changed(); tip(x, y, `frame ${p[0]} · ×${p[1].toFixed(2)}`); showPoint(); return;
+  }
+  const h = hitPoint(x, y); if (h !== hover) { hover = h; drawCurve(); }
+  curve.style.cursor = y > g.y1 ? 'pointer' : h >= 0 ? 'grab' : 'crosshair';
+  const f = frameAt(x), mo = clip.meta.analysis?.motion?.[f - 1];
+  tip(x, y, h >= 0 ? `frame ${rec.speed[h][0]} · ×${rec.speed[h][1].toFixed(2)}` : y > g.y1 ? `frame ${f}` : `frame ${f} · ×${speedAt(f).toFixed(2)}` + (mo != null ? ` · motion ${mo.toFixed(3)}` : ''));
+});
+curve.addEventListener('pointerup', () => { dragging = -1; scrubbing = false; drawCurve(); });
+curve.addEventListener('pointerleave', () => { hover = -1; tip(); drawCurve(); });
+curve.addEventListener('dblclick', e => {
+  const [x, y] = local(e); if (y > g.y1 || y < g.y0) return;
+  const i = hitPoint(x, y); if (i >= 0) { removePoint(i); return; }
+  const fr = Math.round(ifx(x) * 2) / 2;
+  if (fr <= rec.speed[0][0] || fr >= rec.speed.at(-1)[0] || rec.speed.some(p => Math.abs(p[0] - fr) < 0.5)) return;
+  rec.speed.push([fr, Math.round(Math.min(YMAX, Math.max(YMIN, ify(y))) * 100) / 100]); rec.speed.sort((a, b) => a[0] - b[0]);
+  selected = rec.speed.findIndex(p => p[0] === fr); showPoint(); changed();
+});
+curve.addEventListener('contextmenu', e => { const [x, y] = local(e); const i = hitPoint(x, y); if (i >= 0) { e.preventDefault(); removePoint(i); } });
+function removePoint(i) { if (i === 0 || i === rec.speed.length - 1) return; rec.speed.splice(i, 1); selected = -1; showPoint(); changed(); }
+function showPoint() {
+  const p = rec.speed[selected];
+  $('ptEdit').style.display = p ? 'block' : 'none'; $('ptNone').style.display = p ? 'none' : 'block'; if (!p) return;
+  $('ptX').value = p[0]; $('ptY').value = p[1];
+  const end = selected === 0 || selected === rec.speed.length - 1; $('ptX').disabled = end; $('ptDel').disabled = end;
+}
+$('ptX').onchange = () => { const p = rec.speed[selected]; if (!p) return; p[0] = Math.min(rec.speed[selected + 1][0] - 0.5, Math.max(rec.speed[selected - 1][0] + 0.5, +$('ptX').value)); showPoint(); changed(); };
+$('ptY').onchange = () => { const p = rec.speed[selected]; if (!p) return; p[1] = Math.min(YMAX, Math.max(YMIN, +$('ptY').value)); showPoint(); changed(); };
+$('ptDel').onclick = () => removePoint(selected);
+
+// ---------- frame edits ----------
+function goFrame(f) {
+  setPlaying(false);
+  const i = ticks.indexOf(f);
+  if (i >= 0) { tickIdx = i; peek = 0; } else { peek = f; const j = ticks.findIndex(t => t >= f); tickIdx = j < 0 ? ticks.length - 1 : j; }
+  redraw();
+}
+function setIn(f) { if (f >= rec.out) return; rec.in = f; rec.drop = rec.drop.filter(d => d > f); changed(); goFrame(f); }
+function setOut(f) { if (f <= rec.in) return; rec.out = f; rec.drop = rec.drop.filter(d => d < f); changed(); goFrame(f); }
+function toggleDrop(f) {
+  if (f < rec.in || f > rec.out) return;
+  if (rec.drop.includes(f)) rec.drop = rec.drop.filter(d => d !== f);
+  else if (kept().length > 2) rec.drop = [...rec.drop, f].sort((a, b) => a - b);
+  changed(); goFrame(f);
+}
+function addHold(f, d) { const v = Math.max(0, (rec.hold[f] || 0) + d); if (v) rec.hold[f] = v; else delete rec.hold[f]; changed(); goFrame(f); }
+$('bIn').onclick = () => setIn(curFrame());
+$('bOut').onclick = () => setOut(curFrame());
+$('bDrop').onclick = () => toggleDrop(curFrame());
+$('bHoldPlus').onclick = () => addHold(curFrame(), 1);
+$('bHoldMinus').onclick = () => addHold(curFrame(), -1);
+$('loopRec').onchange = () => { rec.loop = $('loopRec').checked; changed(); };
+
+function renderSugg() {
+  const an = clip.meta.analysis; $('sugg').innerHTML = '';
+  if (!an) { $('sugg').innerHTML = '<div class="dim">no analysis</div>'; return; }
+  const items = [];
+  if (an.suggest_in > 1) items.push([`Quiet start: frames 1–${an.suggest_in - 1}`, `start ${an.suggest_in}`, () => setIn(an.suggest_in)]);
+  if (an.suggest_out < N) items.push([`Quiet end: frames ${an.suggest_out + 1}–${N}`, `end ${an.suggest_out}`, () => setOut(an.suggest_out)]);
+  (an.slow || []).forEach(([a, b]) => items.push([`Slow: frames ${a}–${b}`, 'show', () => goFrame(a)]));
+  items.push([`Fastest: ${an.fastest[0]}–${an.fastest[1]}`, 'show', () => goFrame(an.fastest[0])]);
+  items.push([`Seam last↔first: ${an.seam_first_last.toFixed(3)}` + (an.seam_first_last < 0.02 ? ' — clean' : ''), '', null]);
+  if (an.loop) items.push([`Best loop: ${an.loop.from} → ${an.loop.to}`, 'use', () => { rec.in = an.loop.from; rec.out = an.loop.to; rec.loop = true; $('loopRec').checked = true; rec.drop = rec.drop.filter(d => d > rec.in && d < rec.out); changed(); }]);
+  for (const [t, b, fn] of items) {
+    const row = document.createElement('div'); row.className = 'sugg';
+    row.innerHTML = `<span class="dim">${t}</span>`;
+    if (fn) { const bt = document.createElement('button'); bt.textContent = b; bt.onclick = fn; row.appendChild(bt); }
+    $('sugg').appendChild(row);
+  }
+}
+
+// ---------- presets ----------
+function preset(name) {
+  if (name === 'saved') { rec = clone(saved); $('loopRec').checked = !!rec.loop; }
+  if (name === 'clip') rec.speed = [[1, 1], [N, 1]];
+  if (name === 'fast') {
+    const lim = DISPLAY_FPS / clipFps;
+    const hit = (rec.phases || []).find(p => /strike|hit|удар|attack/i.test(p.name));
+    const [a, b] = hit ? [hit.from, hit.to] : clip.meta.analysis?.fastest || [1, 1];
+    rec.speed = [[1, lim], [Math.max(1.5, a - 2), lim], [a, 1], [b, 1], [Math.min(N - 0.5, b + 2), lim], [N, lim]];
+  }
+  selected = -1; showPoint(); changed();
+}
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => preset(b.dataset.preset)));
+
+// ---------- playback ----------
+function setPlaying(v) { playing = v; $('playBtn').textContent = v ? '❚❚ Stop' : '▶ Play'; acc = 0; lastT = performance.now(); if (v) peek = 0; }
+$('playBtn').onclick = () => { if (!playing && tickIdx >= ticks.length - 1) tickIdx = 0; setPlaying(!playing); };
+function loop(t) {
+  if (playing) {
+    acc += Math.min(0.1, (t - lastT) / 1000) * +$('watch').value;
+    while (acc >= 1 / DISPLAY_FPS) {
+      acc -= 1 / DISPLAY_FPS;
+      if (pauseLeft > 0) { if (--pauseLeft === 0) tickIdx = 0; continue; }
+      if (tickIdx < ticks.length - 1) tickIdx++;
+      else if (rec.loop) tickIdx = 0;
+      else pauseLeft = Math.max(1, Math.round(+$('pause').value * DISPLAY_FPS));
+    }
+    redraw();
+  }
+  lastT = t; requestAnimationFrame(loop);
+}
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); save(); return; }
+  if (['INPUT', 'SELECT'].includes(e.target.tagName)) return;
+  const f = curFrame();
+  if (e.code === 'Space') { e.preventDefault(); $('playBtn').click(); }
+  else if (e.code === 'ArrowRight') goFrame(Math.min(N, f + 1));
+  else if (e.code === 'ArrowLeft') goFrame(Math.max(1, f - 1));
+  else if (e.code === 'KeyI') setIn(f);
+  else if (e.code === 'KeyO') setOut(f);
+  else if (e.code === 'KeyX') toggleDrop(f);
+  else if (e.code === 'KeyH') addHold(f, e.shiftKey ? -1 : 1);
+});
+$('bgSel').onchange = () => { store.set('recut:bg', $('bgSel').value); drawStage(); };
+
+// ---------- changes and saving ----------
+const isDirty = () => JSON.stringify(rec) !== JSON.stringify(saved);
+function changed() {
+  simulate(); redraw();
+  if (isDirty()) { store.set('recut:draft:' + clip.id, rec); setStatus('not saved'); } else { store.del('recut:draft:' + clip.id); setStatus(''); }
+}
+function setStatus(t, cls) { $('status').textContent = t; $('status').className = cls || ''; }
+async function save() {
+  try {
+    const r = await fetch('/api/recipe?clip=' + encodeURIComponent(clip.id), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rec) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+    saved = clone(rec); clip.recipe = clone(rec); store.del('recut:draft:' + clip.id);
+    const same = j.summary.ticks === ticks.length;
+    setStatus(`saved: ${j.file}` + (same ? '' : ` (the CLI counts ${j.summary.ticks} ticks, the page ${ticks.length})`), same ? 'ok' : 'bad');
+  } catch (err) { setStatus('not saved: ' + err.message, 'bad'); }
+}
+$('saveBtn').onclick = save;
+
+function redraw() { drawStage(); drawCurve(); }
+window.addEventListener('resize', redraw);
+
+// ---------- loading ----------
+async function openClip(id) {
+  setPlaying(false);
+  clip = clips.find(c => c.id === id); N = clip.meta.frames; clipFps = clip.meta.fps || 24;
+  store.set('recut:clip', id); setStatus('loading frames…');
+  imgs = await Promise.all(Array.from({ length: N }, (_, i) => new Promise(res => {
+    const im = new Image(); im.onload = im.onerror = () => res(im);
+    im.src = `/frames/${clip.id.split('/').map(encodeURIComponent).join('/')}/f_${String(i + 1).padStart(3, '0')}.webp`;
+  })));
+  saved = clone(clip.recipe);
+  rec = store.get('recut:draft:' + id) || clone(saved);
+  rec.drop ||= []; rec.hold ||= {}; rec.phases ||= [];
+  $('loopRec').checked = !!rec.loop;
+  tickIdx = 0; peek = 0; selected = -1; showPoint(); renderSugg();
+  simulate(); redraw();
+  setStatus(isDirty() ? 'not saved (draft from last time)' : '');
+  setPlaying(true);
+}
+(async () => {
+  const bg = store.get('recut:bg'); if (bg) $('bgSel').value = bg;
+  const data = await (await fetch('/api/clips')).json();
+  clips = data.clips;
+  $('clipSel').innerHTML = clips.map(c => `<option value="${c.id}">${c.id}</option>`).join('');
+  $('clipSel').onchange = () => openClip($('clipSel').value);
+  const last = store.get('recut:clip'), first = clips.find(c => c.id === last) ? last : clips[0]?.id;
+  if (!first) { setStatus(`no clips under ${data.root} — recut.py import`); return; }
+  $('clipSel').value = first; await openClip(first);
+  requestAnimationFrame(t => { lastT = t; loop(t); });
+})();
+</script>
+</body>
+</html>
